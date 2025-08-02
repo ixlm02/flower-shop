@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Family 'Flower' Shop</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+    /*
+        Note: The Tailwind classes below are primarily for
+        the pop-up and notification styling. The core
+        responsiveness is handled by the utility classes
+        directly in the HTML body.
+    */
+    body {
+        font-family: 'Inter', sans-serif;
+        background-color: transparent;
+        position: relative;
+        z-index: 1;
+    }
+    .editable-paragraph {
+        padding: 0.5rem;
+        border-radius: 0.5rem;
+        transition: background-color 0.2s;
+    }
+    .editable-paragraph:hover {
+        background-color: rgba(255, 255, 255, 0.1);
+    }
+    .editable-paragraph:focus {
+        outline: 2px solid #63B3ED;
+        background-color: #fff;
+    }
+    /* Styles for the Age Verification Pop-up */
+    .popup-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background-color: rgba(0, 0, 0, 0.7);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        z-index: 1000;
+    }
+    .popup-content {
+        background-color: #1a202c; /* Darker theme background */
+        padding: 2.5rem;
+        border-radius: 1rem;
+        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+        text-align: center;
+        max-width: 90%;
+        width: 450px;
+        color: white;
+        border: 2px solid #A0522D; /* Theme color border */
+    }
+    .popup-input {
+        @apply p-3 rounded-lg bg-gray-700 text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#E6C29F];
+    }
+    .popup-button {
+        @apply bg-[#A0522D] text-white font-bold py-3 px-6 rounded-full shadow-md hover:bg-[#E6C29F] hover:text-gray-900 transition duration-300;
+    }
+    .error-message {
+        color: #FF0000;
+        margin-top: 0.5rem;
+        font-weight: bold;
+    }
+    /* Styles for the live background canvas */
+    #jellyBackgroundCanvas {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        z-index: -2;
+        display: block;
+    }
+    /* Custom styles for the add to cart notification */
+    .add-to-cart-notification {
+        position: fixed;
+        bottom: 20px;
+        right: 20px;
+        background-color: #A0522D;
+        color: white;
+        padding: 15px 20px;
+        border-radius: 8px;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+        opacity: 0;
+        transform: translateY(20px);
+        transition: opacity 0.3s ease-out, transform 0.3s ease-out;
+        z-index: 1000;
+    }
+    .add-to-cart-notification.show {
+        opacity: 1;
+        transform: translateY(0);
+    }
+    /* Custom styles for the collection cards */
+    .collection-card {
+        background-color: rgba(30, 41, 59, 0.8); /* a slightly transparent dark blue-gray */
+        border: 2px solid rgba(160, 82, 45, 0.4); /* a subtle border with theme color */
+        transition: transform 0.3s ease-in-out, box-shadow 0.3s ease-in-out;
+        transform: scale(1);
+        border-radius: 0.75rem; /* Matches Tailwind rounded-xl */
+    }
+    .collection-card:hover {
+        transform: scale(1.05);
+        box-shadow: 0 10px 20px rgba(160, 82, 45, 0.5); /* A more pronounced, themed shadow */
+    }
+    /* Custom styling for the hero section to match the dark theme */
+    .hero-section {
+        background-color: rgba(30, 41, 59, 0.8);
+        border-radius: 1rem;
+        border: 2px solid rgba(160, 82, 45, 0.4);
+    }
+    /* Custom styles for the map section */
+    .map-container {
+        background-color: rgba(30, 41, 59, 0.8);
+        border: 2px solid rgba(160, 82, 45, 0.4);
+        border-radius: 0.75rem;
+        padding: 2rem;
+        box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+    }
+    .header-bg {
+        background-color: rgba(18, 18, 18, 0.7);
+        backdrop-filter: blur(10px);
+    }
+</style>
+</head>
+<body class="bg-[#121212] text-white overflow-x-hidden min-h-screen flex flex-col">
+
+    <!-- Age Verification Pop-up -->
+    <div id="ageVerificationPopup" class="popup-overlay hidden">
+        <div class="popup-content">
+            <div class="rounded-xl overflow-hidden mb-6 mx-auto w-32 h-16 flex items-center justify-center">
+                <img src="logo.png" alt="Family Flower Shop Logo" class="h-full w-full object-contain" onerror="this.onerror=null;this.src='https://placehold.co/128x64/A0522D/E6C29F?text=Logo';">
+            </div>
+            <p class="text-2xl font-bold mb-4">Must be 19+ to enter</p>
+            <p class="text-lg mb-6">Please enter your full date of birth to verify your age:</p>
+
+            <div class="flex flex-col sm:flex-row justify-center gap-3 mb-4">
+                <input type="number" id="birthMonthInput" class="p-3 rounded-lg bg-gray-700 text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#E6C29F] w-full sm:w-24" placeholder="MM" min="1" max="12">
+                <input type="number" id="birthDayInput" class="p-3 rounded-lg bg-gray-700 text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#E6C29F] w-full sm:w-24" placeholder="DD" min="1" max="31">
+                <input type="number" id="birthYearInput" class="p-3 rounded-lg bg-gray-700 text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#E6C29F] w-full sm:w-32" placeholder="YYYY" min="1900">
+            </div>
+
+            <p id="ageErrorMessage" class="error-message hidden"></p>
+            <button id="verifyAgeButton" class="bg-[#A0522D] text-white font-bold py-3 px-6 rounded-full shadow-md hover:bg-[#E6C29F] hover:text-gray-900 transition duration-300 mt-4">Enter Site</button>
+        </div>
+    </div>
+
+    <!-- Live Background Canvas -->
+    <canvas id="jellyBackgroundCanvas"></canvas>
+
+    <!-- Main Content Wrapper -->
+    <div id="main-content" class="relative z-10 flex flex-col min-h-screen hidden">
+        <!-- Header & Navigation -->
+        <header class="bg-gray-900 bg-opacity-70 backdrop-blur-md p-4 shadow-lg fixed top-0 w-full z-20">
+            <div class="container mx-auto flex items-center justify-between">
+                <!-- Logo and Title container -->
+                <div class="flex items-center space-x-4">
+                    <!-- Rectangular logo with rounded corners -->
+                    <div class="rounded-xl overflow-hidden">
+                        <!-- Added onerror to the new logo image for a fallback -->
+                        <img src="logo.png" alt="Family Flower Shop Logo" class="h-10 w-20 object-contain" onerror="this.onerror=null;this.src='https://placehold.co/80x40/5A67D8/FFFFFF?text=Logo';">
+                    </div>
+                    <h1 class="text-xl sm:text-2xl md:text-3xl font-bold text-[#A0522D]">Family 'Flower' Shop</h1>
+                </div>
+
+                <!-- Desktop Navigation Links -->
+                <nav class="hidden lg:block">
+                    <ul class="flex space-x-8">
+                        <li><a href="index.html" class="text-[#E6C29F] font-bold">Home</a></li>
+                        <li><a href="shop.html" class="block text-white hover:text-[#E6C29F] transition-colors duration-300">Shop</a></li>
+                        <li><a href="contact_us.html" class="text-white hover:text-[#E6C29F] transition-colors duration-300">Contact Us</a></li>
+                        <li><a href="about_us.html" class="text-white hover:text-[#E6C29F] transition-colors duration-300">About Us</a></li>
+                        <li><a href="shopcart.html" class="text-white hover:text-[#E6C29F] transition-colors duration-300">Cart (<span id="cart-count">0</span>)</a></li>
+                    </ul>
+                </nav>
+
+                <!-- Hamburger Menu Button for Mobile -->
+                <button id="menu-button" class="lg:hidden text-white focus:outline-none">
+                    <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16m-7 6h7"></path>
+                    </svg>
+                </button>
+            </div>
+            
+            <!-- Mobile Menu -->
+            <nav id="mobile-menu" class="lg:hidden mt-4 hidden">
+                <ul class="flex flex-col space-y-4 text-center">
+                    <li><a href="index.html" class="text-[#E6C29F] font-bold">Home</a></li>
+                    <li><a href="shop.html" class="block text-white hover:text-[#E6C29F] transition-colors duration-300">Shop</a></li>
+                    <li><a href="contact_us.html" class="block text-white hover:text-[#E6C29F] transition-colors duration-300">Contact Us</a></li>
+                    <li><a href="about_us.html" class="block text-white hover:text-[#E6C29F] transition-colors duration-300">About Us</a></li>
+                    <li><a href="shopcart.html" class="block text-white hover:text-[#E6C29F] transition-colors duration-300">Cart (<span id="cart-count-mobile">0</span>)</a></li>
+                </ul>
+            </nav>
+        </header>
+
+        <!-- Hero Section -->
+        <section class="flex-grow pt-24 pb-8 flex items-center justify-center px-4">
+            <div class="container mx-auto hero-section rounded-xl shadow-lg p-8 flex flex-col lg:flex-row items-center justify-center space-y-8 lg:space-y-0 lg:space-x-12 text-white">
+                <!-- Image Placeholder -->
+                <div class="w-full lg:w-1/2 flex justify-center">
+                    <img src="trailer.jpeg" alt="Family Flower Shop Front" class="w-full max-w-xl h-auto rounded-xl shadow-lg">
+                </div>
+                <!-- Text Content -->
+                <div class="w-full lg:w-1/2 text-center lg:text-left">
+                    <h1 class="text-4xl sm:text-5xl font-extrabold mb-4 text-[#E6C29F]">Family 'Flower' Shop</h1>
+                    <h2 class="text-xl sm:text-2xl font-semibold mb-6">CALL/TEXT (226) 932-7346 NOW! <br>$10 Delivery service (Sarnia & Corruna)*</h2>
+                    <p contenteditable="true" class="editable-paragraph text-lg leading-relaxed mb-6">CASH ONLY!
+                    </p>
+                    <p contenteditable="true" class="editable-paragraph text-lg font-bold">
+                        FAMILYFLOWERSHOP.CA
+                    </p>
+                    <button id="addFeaturedProductToCart" class="popup-button mt-6 bg-[#E6C29F] text-gray-900 font-bold py-2 px-6 rounded-full shadow-lg hover:bg-white transform hover:-translate-y-1 transition-all duration-300" data-product-name="Featured Product" data-product-price="29.99">Add Featured Item to Cart</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Shop by Collection Section -->
+        <section class="py-12">
+            <h2 class="text-3xl sm:text-4xl font-bold text-center text-[#E6C29F] mb-10">SHOP BY COLLECTION</h2>
+            <div class="flex flex-wrap justify-center gap-8 px-4 max-w-6xl mx-auto">
+                <!-- Card 1 -->
+                <a href="cartridges.html" class="collection-card w-full sm:w-64 p-6 flex flex-col items-center text-center transition duration-300">
+                    <img src="cart.jpg" alt="Cartridges Placeholder" class="w-full h-40 object-cover rounded-lg mb-4">
+                    <p class="text-sm text-gray-300 mb-2">SEE ALL</p>
+                    <h3 class="text-2xl font-bold text-[#E6C29F]">CARTRIDGES</h3>
+                </a>
+
+                <!-- Card 2 -->
+                <a href="concentrates.html" class="collection-card w-full sm:w-64 p-6 flex flex-col items-center text-center transition duration-300">
+                    <img src="concen.jpeg" alt="Concentrates Placeholder" class="w-full h-40 object-cover rounded-lg mb-4">
+                    <p class="text-sm text-gray-300 mb-2">SEE ALL</p>
+                    <h3 class="text-2xl font-bold text-[#E6C29F]">CONCENTRATES</h3>
+                </a>
+
+                <!-- Card 3 -->
+                <a href="edibles.html" class="collection-card w-full sm:w-64 p-6 flex flex-col items-center text-center transition duration-300">
+                    <img src="edi.jpg" alt="Edibles Placeholder" class="w-full h-40 object-cover rounded-lg mb-4">
+                    <p class="text-sm text-gray-300 mb-2">SEE ALL</p>
+                    <h3 class="text-2xl font-bold text-[#E6C29F]">EDIBLES</h3>
+                </a>
+
+                <!-- Card 4 -->
+                <a href="flowers.html" class="collection-card w-full sm:w-64 p-6 flex flex-col items-center text-center transition duration-300">
+                    <img src="can.jpg" alt="Flowers Placeholder" class="w-full h-40 object-cover rounded-lg mb-4">
+                    <p class="text-sm text-gray-300 mb-2">SEE ALL</p>
+                    <h3 class="text-2xl font-bold text-[#E6C29F]">FRESH 'FLOWERS'</h3>
+                </a>
+                
+                <!-- Card 6 -->
+                <a href="extras.html" class="collection-card w-full sm:w-64 p-6 flex flex-col items-center text-center transition duration-300">
+                    <img src="ext.jpg" alt="Extras Placeholder" class="w-full h-40 object-cover rounded-lg mb-4">
+                    <p class="text-sm text-gray-300 mb-2">FOR ALL OTHER</p>
+                    <h3 class="text-2xl font-bold text-[#E6C29F]">EXTRA(S)</h3>
+                </a>
+            </div>
+        </section>
+        
+        <!-- Location/Map Section -->
+        <section class="py-12">
+            <div class="container mx-auto px-4 max-w-4xl map-container text-center">
+                <h2 class="text-3xl font-bold text-[#E6C29F] mb-4">Our Location</h2>
+                <div class="relative w-full h-96 rounded-lg overflow-hidden">
+                    <!-- Using an iframe for a responsive Google Maps embed -->
+                    <iframe
+                        src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d2921.0844826285197!2d-82.37982992365495!3d42.93434579862668!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x8825838c561e619f%3A0xc0230f8838af345e!2sFamily%20Flower%20Shop!5e0!3m2!1sen!2sca!4v1754102920966!5m2!1sen!2sca" 
+                        width="100%" 
+                        height="100%" 
+                        style="border:0;" 
+                        allowfullscreen="" 
+                        loading="lazy">
+                    </iframe>
+                </div>
+                <p class="text-gray-400 mt-4">We are located in Sarnia, Ontario. Please call or text to arrange a delivery or pickup.</p>
+            </div>
+        </section>
+
+        <!-- Contact Section -->
+        <section class="py-12 flex-grow flex items-center justify-center px-4">
+            <div class="container mx-auto header-bg rounded-xl shadow-lg p-8 flex flex-col lg:flex-row items-center justify-around w-full max-w-4xl space-y-8 lg:space-y-0 lg:space-x-8 text-white">
+                <!-- Special Note -->
+                <div class="w-full lg:w-1/2 text-center lg:text-left">
+                    <h3 class="text-2xl sm:text-3xl font-bold text-[#E6C29F] mb-4">Special Note</h3>
+                    <p contenteditable="true" class="editable-paragraph text-lg leading-relaxed mb-4 text-gray-300">
+                        Local delivery available from 8 am - 8 pm Monday to Sunday, for a $10 flat rate in Sarnia and Corunna. (additional fees applied for any other destination(s)). *
+                    </p>
+                    <p contenteditable="true" class="editable-paragraph text-lg leading-relaxed text-gray-300">
+                        Online Pickup orders are available from 8 am - 8 pm Monday - Sunday. All online pickup orders can be received at the service window. Orders will be on stand by for pick up until end of business day. *
+                    </p>
+                </div>
+                <!-- Contact Info -->
+                <div class="w-full lg:w-1/2 text-center lg:text-right">
+                    <h3 class="text-3xl sm:text-4xl font-bold mb-4 text-[#E6C29F]">Contact</h3>
+                    <p class="text-xl font-semibold text-gray-300">
+                        Phone: <a href="tel:+15193818421" class="hover:text-[#E6C29F] transition duration-300">+1 (519) 381-8421</a><br>
+                        Email: <a href="mailto:familyflowershop@outlook.com" class="hover:text-[#E6C29F] transition duration-300">familyflowershop@outlook.com</a>
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Footer Section -->
+        <footer class="header-bg p-6 text-center text-gray-400">
+            <p>© 2024 Family 'Flower' Shop. All rights reserved.</p>
+        </footer>
+    </div>
+
+    <!-- Add to Cart Notification -->
+    <div id="addToCartNotification" class="add-to-cart-notification">
+        Added to cart!
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // --- Live Background Animation Logic ---
+            const canvas = document.getElementById('jellyBackgroundCanvas');
+            const ctx = canvas.getContext('2d');
+            let width, height;
+            let time = 0;
+
+            const color1 = '#A0522D'; // Sienna (red-brown)
+            const color2 = '#E6C29F'; // Beige (from theme)
+
+            function resizeCanvas() {
+                width = window.innerWidth;
+                height = window.innerHeight;
+                canvas.width = width;
+                canvas.height = height;
+            }
+
+            function drawBackground() {
+                ctx.clearRect(0, 0, width, height);
+
+                const centerX = width / 2 + Math.sin(time * 0.0005) * (width * 0.2);
+                const centerY = height / 2 + Math.cos(time * 0.0007) * (height * 0.2);
+                const radius1 = Math.min(width, height) * 0.4 + Math.sin(time * 0.0003) * 50;
+                const radius2 = Math.min(width, height) * 0.6 + Math.cos(time * 0.0004) * 70;
+
+                const gradient = ctx.createRadialGradient(centerX, centerY, radius1, centerX, centerY, radius2);
+                gradient.addColorStop(0, color1);
+                gradient.addColorStop(0.7, color2);
+                gradient.addColorStop(1, 'rgba(0,0,0,0)');
+
+                ctx.fillStyle = gradient;
+                ctx.fillRect(0, 0, width, height);
+
+                const centerX2 = width / 2 + Math.cos(time * 0.0006) * (width * 0.3);
+                const centerY2 = height / 2 + Math.sin(time * 0.0008) * (height * 0.3);
+                const radius1_2 = Math.min(width, height) * 0.3 + Math.cos(time * 0.0004) * 40;
+                const radius2_2 = Math.min(width, height) * 0.5 + Math.sin(time * 0.0005) * 60;
+
+                const gradient2 = ctx.createRadialGradient(centerX2, centerY2, radius1_2, centerX2, centerY2, radius2_2);
+                gradient2.addColorStop(0, color2);
+                gradient2.addColorStop(0.7, color1);
+                gradient2.addColorStop(1, 'rgba(0,0,0,0)');
+
+                ctx.globalAlpha = 0.6;
+                ctx.fillStyle = gradient2;
+                ctx.fillRect(0, 0, width, height);
+                ctx.globalAlpha = 1;
+            }
+
+            function animateBackground() {
+                time += 1;
+                drawBackground();
+                requestAnimationFrame(animateBackground);
+            }
+            
+            resizeCanvas();
+            window.addEventListener('resize', resizeCanvas);
+            animateBackground();
+        
+            // --- Age Verification and Main Content Logic ---
+            const ageVerificationPopup = document.getElementById('ageVerificationPopup');
+            const mainContent = document.getElementById('main-content');
+            const verifyAgeButton = document.getElementById('verifyAgeButton');
+            const birthMonthInput = document.getElementById('birthMonthInput');
+            const birthDayInput = document.getElementById('birthDayInput');
+            const birthYearInput = document.getElementById('birthYearInput');
+            const ageErrorMessage = document.getElementById('ageErrorMessage');
+
+            // Check if the user has already verified their age
+            if (localStorage.getItem('ageVerified') === 'true') {
+                ageVerificationPopup.classList.add('hidden');
+                mainContent.classList.remove('hidden');
+            } else {
+                ageVerificationPopup.classList.remove('hidden');
+            }
+
+            verifyAgeButton.addEventListener('click', function() {
+                const month = parseInt(birthMonthInput.value);
+                const day = parseInt(birthDayInput.value);
+                const year = parseInt(birthYearInput.value);
+
+                if (!month || !day || !year) {
+                    ageErrorMessage.textContent = 'Please enter a valid date.';
+                    ageErrorMessage.classList.remove('hidden');
+                    return;
+                }
+
+                const today = new Date();
+                const birthDate = new Date(year, month - 1, day);
+                let age = today.getFullYear() - birthDate.getFullYear();
+                const m = today.getMonth() - birthDate.getMonth();
+
+                if (m < 0 || (m === 0 && today.getDate() < birthDate.getDate())) {
+                    age--;
+                }
+
+                if (age >= 19) {
+                    localStorage.setItem('ageVerified', 'true');
+                    ageVerificationPopup.classList.add('hidden');
+                    mainContent.classList.remove('hidden');
+                } else {
+                    ageErrorMessage.textContent = 'You must be 19 or older to enter.';
+                    ageErrorMessage.classList.remove('hidden');
+                }
+            });
+
+            // --- Mobile Menu Toggle Logic ---
+            const menuButton = document.getElementById('menu-button');
+            const mobileMenu = document.getElementById('mobile-menu');
+
+            menuButton.addEventListener('click', () => {
+                mobileMenu.classList.toggle('hidden');
+            });
+
+            // --- Cart Count Functionality for Navbar ---
+            const cartCountSpan = document.getElementById('cart-count');
+            const cartCountMobileSpan = document.getElementById('cart-count-mobile');
+
+            // Function to load cart from localStorage and update count for both spans
+            function updateCartCountFromStorage() {
+                const cart = JSON.parse(localStorage.getItem('shoppingCart')) || [];
+                const totalItems = cart.reduce((sum, item) => sum + item.quantity, 0);
+                cartCountSpan.textContent = totalItems;
+                cartCountMobileSpan.textContent = totalItems;
+            }
+
+            // Initial load of cart count when page loads
+            updateCartCountFromStorage();
+
+            // Listen for changes in localStorage from other pages
+            window.addEventListener('storage', updateCartCountFromStorage);
+
+
+            // --- Featured Product Add to Cart Logic ---
+            const featuredProductBtn = document.getElementById('addFeaturedProductToCart');
+            const addToCartNotification = document.getElementById('addToCartNotification');
+
+            featuredProductBtn.addEventListener('click', function() {
+                const productName = this.dataset.productName;
+                const productPrice = parseFloat(this.dataset.productPrice);
+                
+                let cart = JSON.parse(localStorage.getItem('shoppingCart')) || [];
+                const existingItem = cart.find(item => item.name === productName);
+
+                if (existingItem) {
+                    existingItem.quantity++;
+                } else {
+                    cart.push({
+                        id: 'featured-product',
+                        name: productName,
+                        price: productPrice,
+                        quantity: 1
+                    });
+                }
+
+                localStorage.setItem('shoppingCart', JSON.stringify(cart));
+                updateCartCountFromStorage();
+                showNotification();
+            });
+
+            function showNotification() {
+                addToCartNotification.classList.add('show');
+                setTimeout(() => {
+                    addToCartNotification.classList.remove('show');
+                }, 3000);
+            }
+        });
+    </script>
+</body>
+</html>

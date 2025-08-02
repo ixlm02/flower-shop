@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Extras - Family 'Flower' Shop</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+    body {
+        font-family: 'Inter', sans-serif;
+        background-color: transparent;
+        position: relative;
+        z-index: 1;
+    }
+    .header-bg {
+        background-color: rgba(18, 18, 18, 0.7);
+        backdrop-filter: blur(10px);
+    }
+    .card-bg {
+        background-color: rgba(18, 18, 18, 0.5);
+        backdrop-filter: blur(5px);
+    }
+    .live-background-canvas {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        z-index: -2;
+        display: block;
+    }
+    .add-to-cart-notification {
+        position: fixed;
+        bottom: 20px;
+        right: 20px;
+        background-color: #A0522D;
+        color: white;
+        padding: 15px 20px;
+        border-radius: 8px;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+        opacity: 0;
+        transform: translateY(20px);
+        transition: opacity 0.3s ease-out, transform 0.3s ease-out;
+        z-index: 1000;
+    }
+    .add-to-cart-notification.show {
+        opacity: 1;
+        transform: translateY(0);
+    }
+    .editable-paragraph {
+        /* Basic styling for editable paragraphs */
+        padding: 0.5rem;
+        border-radius: 0.5rem;
+        transition: background-color 0.2s;
+    }
+    .editable-paragraph:hover {
+        background-color: rgba(255, 255, 255, 0.1);
+    }
+    .editable-paragraph:focus {
+        outline: 2px solid #63B3ED; /* Tailwind blue-400 */
+        background-color: #fff;
+    }
+</style>
+</head>
+<body class="bg-[#121212] text-white overflow-x-hidden min-h-screen flex flex-col">
+
+    <canvas id="shootingStarsCanvas" class="live-background-canvas"></canvas>
+
+    <div id="main-content" class="relative z-10 flex flex-col min-h-screen">
+        <!-- Header & Navigation -->
+        <header class="header-bg p-4 shadow-lg fixed top-0 w-full z-20">
+            <div class="container mx-auto flex items-center justify-between">
+                <!-- Logo and Title container -->
+                <div class="flex items-center space-x-4">
+                    <!-- Rectangular logo with rounded corners -->
+                    <div class="rounded-xl overflow-hidden">
+                        <img src="logo.png" alt="Family Flower Shop Logo" class="h-10 w-20 object-contain" onerror="this.onerror=null;this.src='https://placehold.co/80x40/5A67D8/FFFFFF?text=Logo';">
+                    </div>
+                    <h1 class="text-xl sm:text-2xl md:text-3xl font-bold text-[#A0522D]">Family 'Flower' Shop</h1>
+                </div>
+
+                <!-- Desktop Navigation Links -->
+                <nav class="hidden lg:block">
+                    <ul class="flex space-x-8">
+                        <li><a href="index.html" class="text-white hover:text-[#E6C29F] transition-colors duration-300">Home</a></li>
+                        <li><a href="shop.html" class="text-[#E6C29F] font-bold">Shop</a></li>
+                        <li><a href="contact_us.html" class="text-white hover:text-[#E6C29F] transition-colors duration-300">Contact Us</a></li>
+                        <li><a href="about_us.html" class="text-white hover:text-[#E6C29F] transition-colors duration-300">About Us</a></li>
+                        <li><a href="shopcart.html" class="text-white hover:text-[#E6C29F] transition-colors duration-300">Cart (<span id="cart-count">0</span>)</a></li>
+                    </ul>
+                </nav>
+
+                <!-- Hamburger Menu Button for Mobile -->
+                <button id="menu-button" class="lg:hidden text-white focus:outline-none">
+                    <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16m-7 6h7"></path>
+                    </svg>
+                </button>
+            </div>
+            
+            <!-- Mobile Menu -->
+            <nav id="mobile-menu" class="lg:hidden mt-4 hidden">
+                <ul class="flex flex-col space-y-4 text-center">
+                    <li><a href="index.html" class="block text-white hover:text-[#E6C29F] transition-colors duration-300">Home</a></li>
+                    <li><a href="shop.html" class="block text-[#E6C29F] font-bold">Shop</a></li>
+                    <li><a href="contact_us.html" class="block text-white hover:text-[#E6C29F] transition-colors duration-300">Contact Us</a></li>
+                    <li><a href="about_us.html" class="block text-white hover:text-[#E6C29F] transition-colors duration-300">About Us</a></li>
+                    <li><a href="shopcart.html" class="block text-white hover:text-[#E6C29F] transition-colors duration-300">Cart (<span id="cart-count-mobile">0</span>)</a></li>
+                </ul>
+            </nav>
+        </header>
+
+        <section class="flex-grow pt-24 pb-12 px-4">
+            <div class="container mx-auto">
+                <!-- Title and Description Section -->
+                <div class="text-center mb-8">
+                    <h2 class="text-4xl font-extrabold text-[#E6C29F] mb-4">EXTRA(S)</h2>
+                </div>
+                <!-- Product Grid -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8">
+                    
+                    <!-- Product Card 1 -->
+                    <div class="bg-gray-800 rounded-xl shadow-lg p-6 flex flex-col items-center text-center group transition duration-300 transform hover:-translate-y-2 hover:shadow-2xl">
+                        <div class="relative w-full h-48 overflow-hidden rounded-lg mb-4">
+                            <img src="https://familyflowershop.ca/wp-content/uploads/2024/10/IMG_0808.jpg" alt="Zig-Zag - Papers - 1 1/4" class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110">
+                        </div>
+                        <h3 class="text-xl font-bold text-[#E6C29F] mb-2">Zig-Zag - Papers - 1 1/4</h3>
+                        <p class="text-gray-300 mb-4">$3.00</p>
+                        <button class="add-to-cart-btn w-full bg-[#A0522D] text-white font-bold py-2 px-6 rounded-full shadow-lg hover:bg-[#C2794D] transform hover:-translate-y-1 transition-all duration-300" data-product-id="ZigZagPapers114" data-product-name="Zig-Zag - Papers - 1 1/4" data-product-price="3.0">Add to Cart</button>
+                    </div>
+
+                    <!-- Product Card 2 -->
+                    <div class="bg-gray-800 rounded-xl shadow-lg p-6 flex flex-col items-center text-center group transition duration-300 transform hover:-translate-y-2 hover:shadow-2xl">
+                        <div class="relative w-full h-48 overflow-hidden rounded-lg mb-4">
+                            <img src="https://familyflowershop.ca/wp-content/uploads/2024/10/IMG_0809.jpg" alt="Zig-Zag - Papers - Slow Burning" class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110">
+                        </div>
+                        <h3 class="text-xl font-bold text-[#E6C29F] mb-2">Zig-Zag - Papers - Slow Burning</h3>
+                        <p class="text-gray-300 mb-4">$3.00</p>
+                        <button class="add-to-cart-btn w-full bg-[#A0522D] text-white font-bold py-2 px-6 rounded-full shadow-lg hover:bg-[#C2794D] transform hover:-translate-y-1 transition-all duration-300" data-product-id="ZigZagPapersSlowBurning" data-product-name="Zig-Zag - Papers - Slow Burning" data-product-price="3.0">Add to Cart</button>
+                    </div>
+
+                    <!-- Product Card 3 -->
+                    <div class="bg-gray-800 rounded-xl shadow-lg p-6 flex flex-col items-center text-center group transition duration-300 transform hover:-translate-y-2 hover:shadow-2xl">
+                        <div class="relative w-full h-48 overflow-hidden rounded-lg mb-4">
+                            <img src="https://familyflowershop.ca/wp-content/uploads/2024/10/IMG_0815.jpg" alt="Zig-Zag - Papers - Ultra Mince" class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110">
+                        </div>
+                        <h3 class="text-xl font-bold text-[#E6C29F] mb-2">Zig-Zag - Papers - Ultra Mince</h3>
+                        <p class="text-gray-300 mb-4">$3.00</p>
+                        <button class="add-to-cart-btn w-full bg-[#A0522D] text-white font-bold py-2 px-6 rounded-full shadow-lg hover:bg-[#C2794D] transform hover:-translate-y-1 transition-all duration-300" data-product-id="ZigZagPapersUltraMince" data-product-name="Zig-Zag - Papers - Ultra Mince" data-product-price="3.0">Add to Cart</button>
+                    </div>
+
+                    <!-- Product Card 4 -->
+                    <div class="bg-gray-800 rounded-xl shadow-lg p-6 flex flex-col items-center text-center group transition duration-300 transform hover:-translate-y-2 hover:shadow-2xl">
+                        <div class="relative w-full h-48 overflow-hidden rounded-lg mb-4">
+                            <img src="https://familyflowershop.ca/wp-content/uploads/2024/10/IMG_0811.jpg" alt="Zig-Zag - Papers - Free Burning" class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110">
+                        </div>
+                        <h3 class="text-xl font-bold text-[#E6C29F] mb-2">Zig-Zag - Papers - Free Burning</h3>
+                        <p class="text-gray-300 mb-4">$3.00</p>
+                        <button class="add-to-cart-btn w-full bg-[#A0522D] text-white font-bold py-2 px-6 rounded-full shadow-lg hover:bg-[#C2794D] transform hover:-translate-y-1 transition-all duration-300" data-product-id="ZigZagPapersFreeBurning" data-product-name="Zig-Zag - Papers - Free Burning" data-product-price="3.0">Add to Cart</button>
+                    </div>
+
+                    <!-- Product Card 5 -->
+                    <div class="bg-gray-800 rounded-xl shadow-lg p-6 flex flex-col items-center text-center group transition duration-300 transform hover:-translate-y-2 hover:shadow-2xl">
+                        <div class="relative w-full h-48 overflow-hidden rounded-lg mb-4">
+                            <img src="https://familyflowershop.ca/wp-content/uploads/2024/10/IMG_0812.webp" alt="Export A - 100 Papers" class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110">
+                        </div>
+                        <h3 class="text-xl font-bold text-[#E6C29F] mb-2">Export A - 100 Papers</h3>
+                        <p class="text-gray-300 mb-4">$3.00</p>
+                        <button class="add-to-cart-btn w-full bg-[#A0522D] text-white font-bold py-2 px-6 rounded-full shadow-lg hover:bg-[#C2794D] transform hover:-translate-y-1 transition-all duration-300" data-product-id="ExportA100Papers" data-product-name="Export A - 100 Papers" data-product-price="3.0">Add to Cart</button>
+                    </div>
+
+                    <!-- Product Card 6 -->
+                    <div class="bg-gray-800 rounded-xl shadow-lg p-6 flex flex-col items-center text-center group transition duration-300 transform hover:-translate-y-2 hover:shadow-2xl">
+                        <div class="relative w-full h-48 overflow-hidden rounded-lg mb-4">
+                            <img src="https://familyflowershop.ca/wp-content/uploads/2024/10/IMG_0816.webp" alt="Bic - Lighter" class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110">
+                        </div>
+                        <h3 class="text-xl font-bold text-[#E6C29F] mb-2">Bic - Lighter</h3>
+                        <p class="text-gray-300 mb-4">$2.00</p>
+                        <button class="add-to-cart-btn w-full bg-[#A0522D] text-white font-bold py-2 px-6 rounded-full shadow-lg hover:bg-[#C2794D] transform hover:-translate-y-1 transition-all duration-300" data-product-id="BicLighter" data-product-name="Bic - Lighter" data-product-price="2.0">Add to Cart</button>
+                    </div>
+
+                    <!-- Product Card 7 -->
+                    <div class="bg-gray-800 rounded-xl shadow-lg p-6 flex flex-col items-center text-center group transition duration-300 transform hover:-translate-y-2 hover:shadow-2xl">
+                        <div class="relative w-full h-48 overflow-hidden rounded-lg mb-4">
+                            <img src="https://familyflowershop.ca/wp-content/uploads/2025/06/Photoroom_20250604_194056.jpeg" alt="Players - Papers" class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110">
+                        </div>
+                        <h3 class="text-xl font-bold text-[#E6C29F] mb-2">Players - Papers</h3>
+                        <p class="text-gray-300 mb-4">$3.00</p>
+                        <button class="add-to-cart-btn w-full bg-[#A0522D] text-white font-bold py-2 px-6 rounded-full shadow-lg hover:bg-[#C2794D] transform hover:-translate-y-1 transition-all duration-300" data-product-id="PlayersPapers" data-product-name="Players - Papers" data-product-price="3.0">Add to Cart</button>
+                    </div>
+
+                </div>
+            </div>
+        </section>
+
+        <footer class="header-bg p-6 text-center text-gray-400 mt-auto">
+            <p>© 2024 Family 'Flower' Shop. All rights reserved.</p>
+        </footer>
+    </div>
+
+    <div id="addToCartNotification" class="add-to-cart-notification">
+        Added to cart!
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // --- Mobile Menu Toggle ---
+            const menuButton = document.getElementById('menu-button');
+            const mobileMenu = document.getElementById('mobile-menu');
+
+            menuButton.addEventListener('click', () => {
+                mobileMenu.classList.toggle('hidden');
+            });
+
+            // --- Shooting Stars Background Animation Logic ---
+            const canvas = document.getElementById('shootingStarsCanvas');
+            const ctx = canvas.getContext('2d');
+            let width, height;
+            let stars = [];
+            const numStars = 100;
+            const starColors = ['#E6C29F', '#FFFFFF', '#D9D9D9']; // Adjusted to match the theme
+
+            function resizeCanvas() {
+                width = window.innerWidth;
+                height = window.innerHeight;
+                canvas.width = width;
+                canvas.height = height;
+            }
+
+            function createStars() {
+                stars = [];
+                for (let i = 0; i < numStars; i++) {
+                    stars.push({
+                        x: Math.random() * width,
+                        y: Math.random() * height,
+                        size: Math.random() * 2 + 1,
+                        speed: Math.random() * 2 + 0.5,
+                        color: starColors[Math.floor(Math.random() * starColors.length)],
+                        trailLength: Math.random() * 50 + 20
+                    });
+                }
+            }
+
+            function drawStars() {
+                ctx.clearRect(0, 0, width, height);
+
+                stars.forEach(star => {
+                    star.x += star.speed;
+                    star.y += star.speed;
+
+                    if (star.x > width || star.y > height) {
+                        star.x = -star.trailLength;
+                        star.y = Math.random() * height;
+                    }
+
+                    const gradient = ctx.createLinearGradient(star.x, star.y, star.x - star.trailLength, star.y - star.trailLength);
+                    gradient.addColorStop(0, star.color);
+                    gradient.addColorStop(1, 'rgba(0,0,0,0)');
+
+                    ctx.beginPath();
+                    ctx.moveTo(star.x, star.y);
+                    ctx.lineTo(star.x - star.trailLength, star.y - star.trailLength);
+                    ctx.strokeStyle = gradient;
+                    ctx.lineWidth = star.size;
+                    ctx.stroke();
+                });
+            }
+
+            function animateStars() {
+                drawStars();
+                requestAnimationFrame(animateStars);
+            }
+
+            // Initial setup and animation start
+            resizeCanvas();
+            createStars();
+            animateStars();
+
+            window.addEventListener('resize', () => {
+                resizeCanvas();
+                createStars();
+            });
+
+            // --- Cart Count Functionality for Navbar ---
+            const cartCountSpan = document.getElementById('cart-count');
+            const cartCountMobileSpan = document.getElementById('cart-count-mobile');
+
+            function updateCartCountFromStorage() {
+                const cart = JSON.parse(localStorage.getItem('shoppingCart')) || [];
+                const totalItems = cart.reduce((sum, item) => sum + item.quantity, 0);
+                cartCountSpan.textContent = totalItems;
+                cartCountMobileSpan.textContent = totalItems;
+            }
+            updateCartCountFromStorage();
+            window.addEventListener('storage', updateCartCountFromStorage);
+
+            // --- Add to Cart Logic ---
+            const addToCartButtons = document.querySelectorAll('.add-to-cart-btn');
+            const addToCartNotification = document.getElementById('addToCartNotification');
+            
+            addToCartButtons.forEach(button => {
+                button.addEventListener('click', function() {
+                    const productId = this.dataset.productId;
+                    const productName = this.dataset.productName;
+                    const productPrice = parseFloat(this.dataset.productPrice);
+                    
+                    let cart = JSON.parse(localStorage.getItem('shoppingCart')) || [];
+                    const existingItem = cart.find(item => item.id === productId);
+
+                    if (existingItem) {
+                        existingItem.quantity++;
+                    } else {
+                        cart.push({
+                            id: productId,
+                            name: productName,
+                            price: productPrice,
+                            quantity: 1
+                        });
+                    }
+                    localStorage.setItem('shoppingCart', JSON.stringify(cart));
+                    updateCartCountFromStorage();
+                    showNotification();
+                });
+            });
+
+            function showNotification() {
+                addToCartNotification.classList.add('show');
+                setTimeout(() => {
+                    addToCartNotification.classList.remove('show');
+                }, 3000);
+            }
+        });
+    </script>
+</body>
+</html>

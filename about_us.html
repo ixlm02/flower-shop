@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>About Us - Family 'Flower' Shop</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* Custom Styles for overall look and feel */
+        html, body {
+            height: 100%;
+        }
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: transparent; /* Make body transparent to show canvas */
+            position: relative; /* Needed for z-index context with canvas */
+            z-index: 1; /* Ensure body content is above the canvas */
+            display: flex; /* Use flexbox for layout */
+            flex-direction: column; /* Stack children vertically */
+        }
+        /* Styles for editable paragraphs */
+        .editable-paragraph {
+            padding: 0.5rem;
+            border-radius: 0.5rem;
+            transition: background-color 0.2s;
+        }
+        .editable-paragraph:hover {
+            background-color: rgba(255, 255, 255, 0.1);
+        }
+        .editable-paragraph:focus {
+            outline: 2px solid #63B3ED; /* Tailwind blue-400 */
+            background-color: #fff;
+        }
+        /* Additional styles for the main page content */
+        .header-bg {
+            background-color: rgba(18, 18, 18, 0.7);
+            backdrop-filter: blur(10px);
+        }
+        .card-bg {
+            background-color: rgba(18, 18, 18, 0.5);
+            backdrop-filter: blur(5px);
+        }
+        .primary-color {
+            color: #A0522D;
+        }
+        .secondary-color {
+            color: #E6C29F;
+        }
+        /* Styles for the live background canvas */
+        #liveBackgroundCanvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            display: block;
+        }
+        /* Styles for notification */
+        #addToCartNotification {
+            position: fixed;
+            bottom: 2rem;
+            right: 2rem;
+            background-color: #A0522D;
+            color: white;
+            padding: 1rem 1.5rem;
+            border-radius: 9999px; /* Tailwind's rounded-full */
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            transform: translateY(100px);
+            opacity: 0;
+            transition: transform 0.5s ease-out, opacity 0.5s ease-out;
+            z-index: 1000;
+        }
+        #addToCartNotification.show {
+            transform: translateY(0);
+            opacity: 1;
+        }
+    </style>
+</head>
+<body class="bg-[#121212] text-[#E6C29F] overflow-x-hidden min-h-screen flex flex-col">
+
+    <!-- Live Background Canvas -->
+    <canvas id="liveBackgroundCanvas"></canvas>
+
+    <!-- Main Content Wrapper -->
+    <div id="main-content" class="relative z-10 flex flex-col min-h-screen">
+        
+        <!-- Header & Navigation -->
+        <header class="bg-gray-900 bg-opacity-70 backdrop-blur-md p-4 shadow-lg fixed top-0 w-full z-20">
+            <div class="container mx-auto flex items-center justify-between">
+                <!-- Logo and Title container -->
+                <div class="flex items-center space-x-4">
+                    <!-- Rectangular logo with rounded corners -->
+                    <div class="rounded-xl overflow-hidden">
+                        <img src="logo.png" alt="Family Flower Shop Logo" class="h-10 w-20 object-contain" onerror="this.onerror=null;this.src='https://placehold.co/80x40/5A67D8/FFFFFF?text=Logo';">
+                    </div>
+                    <h1 class="text-xl sm:text-2xl md:text-3xl font-bold text-[#A0522D]">Family 'Flower' Shop</h1>
+                </div>
+
+                <!-- Desktop Navigation Links -->
+                <nav class="hidden lg:block">
+                    <ul class="flex space-x-8">
+                        <li><a href="index.html" class="text-white hover:text-[#E6C29F] transition-colors duration-300">Home</a></li>
+                        <li><a href="shop.html" class="text-white hover:text-[#E6C29F] transition-colors duration-300">Shop</a></li>
+                        <li><a href="contact_us.html" class="text-white hover:text-[#E6C29F] transition-colors duration-300">Contact Us</a></li>
+                        <li><a href="about_us.html" class="text-[#E6C29F] font-bold">About Us</a></li>
+                        <li><a href="shopcart.html" class="text-white hover:text-[#E6C29F] transition-colors duration-300">Cart (<span id="cart-count">0</span>)</a></li>
+                    </ul>
+                </nav>
+
+                <!-- Hamburger Menu Button for Mobile -->
+                <button id="menu-button" class="lg:hidden text-white focus:outline-none">
+                    <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16m-7 6h7"></path>
+                    </svg>
+                </button>
+            </div>
+            
+            <!-- Mobile Menu -->
+            <nav id="mobile-menu" class="lg:hidden mt-4 hidden">
+                <ul class="flex flex-col space-y-4 text-center">
+                    <li><a href="index.html" class="block text-white hover:text-[#E6C29F] transition-colors duration-300">Home</a></li>
+                    <li><a href="shop.html" class="block text-white hover:text-[#E6C29F] transition-colors duration-300">Shop</a></li>
+                    <li><a href="contact_us.html" class="block text-white hover:text-[#E6C29F] transition-colors duration-300">Contact Us</a></li>
+                    <li><a href="about_us.html" class="block text-[#E6C29F] font-bold">About Us</a></li>
+                    <li><a href="shopcart.html" class="block text-white hover:text-[#E6C29F] transition-colors duration-300">Cart (<span id="cart-count-mobile">0</span>)</a></li>
+                </ul>
+            </nav>
+        </header>
+
+        <!-- Main Content Section - About Us -->
+        <main class="flex-grow pt-24 pb-12 px-4">
+            <div class="container mx-auto">
+                <div class="text-center mb-8">
+                    <h2 class="text-5xl font-extrabold text-[#E6C29F]">Our Story</h2>
+                </div>
+
+                <div class="card-bg rounded-2xl shadow-xl p-8 max-w-4xl mx-auto">
+                    <div class="space-y-6 text-lg">
+                        <p class="editable-paragraph" contenteditable="true">
+                            Family 'Flower' Shop was founded with a simple vision: to provide our community with the highest quality products in a welcoming and knowledgeable environment. We believe in the power of a family-run business to create a personalized experience for every customer who walks through our doors.
+                        </p>
+                        <p class="editable-paragraph" contenteditable="true">
+                            Our journey began years ago with a passion for cultivating unique strains and understanding the intricate properties of each plant. That passion has grown into the beautiful shop you see today, where we proudly offer a curated selection of fresh 'flowers', concentrates, edibles, and more.
+                        </p>
+                        <p class="editable-paragraph" contenteditable="true">
+                            We are committed to transparency, sustainability, and exceptional customer service. Our staff are trained experts, dedicated to guiding you through our product offerings and helping you find exactly what you need. Thank you for being a part of our family.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- Footer Section -->
+        <footer class="header-bg p-6 text-center text-[#E6C29F] mt-auto">
+            <p>© 2024 Family 'Flower' Shop. All rights reserved.</p>
+            <p class="text-xs mt-2">DISCLAIMER: USE PRODUCTS RESPONSIBLY</p>
+        </footer>
+    </div>
+    
+    <!-- Notification for adding to cart -->
+    <div id="addToCartNotification" class="fixed bottom-8 right-8 bg-[#A0522D] text-white py-3 px-6 rounded-full shadow-lg opacity-0 transform translate-y-full transition-all duration-500">
+        <span id="notification-product-name">Item</span> added to cart!
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // --- Mobile Menu Toggling Logic ---
+            const menuButton = document.getElementById('menu-button');
+            const mobileMenu = document.getElementById('mobile-menu');
+
+            if (menuButton && mobileMenu) {
+                menuButton.addEventListener('click', () => {
+                    mobileMenu.classList.toggle('hidden');
+                });
+            }
+
+            // --- Live Background Animation Logic (Radial Gradients) ---
+            const canvas = document.getElementById('liveBackgroundCanvas');
+            const ctx = canvas.getContext('2d');
+            let width, height;
+            let time = 0;
+
+            function resizeCanvas() {
+                width = window.innerWidth;
+                height = window.innerHeight;
+                canvas.width = width;
+                canvas.height = height;
+            }
+
+            function animateBackground() {
+                ctx.clearRect(0, 0, width, height);
+                time++;
+
+                const color1 = '#A0522D';
+                const color2 = '#4A2A1A';
+
+                const centerX = width / 2 + Math.sin(time * 0.0005) * (width * 0.2);
+                const centerY = height / 2 + Math.cos(time * 0.0007) * (height * 0.2);
+                const radius1 = Math.min(width, height) * 0.2 + Math.sin(time * 0.0003) * 30;
+                const radius2 = Math.min(width, height) * 0.4 + Math.cos(time * 0.0004) * 50;
+
+                const gradient = ctx.createRadialGradient(centerX, centerY, radius1, centerX, centerY, radius2);
+                gradient.addColorStop(0, color1);
+                gradient.addColorStop(0.7, color2);
+                gradient.addColorStop(1, 'rgba(0,0,0,0)');
+
+                ctx.fillStyle = gradient;
+                ctx.fillRect(0, 0, width, height);
+
+                const centerX2 = width / 2 + Math.cos(time * 0.0006) * (width * 0.3);
+                const centerY2 = height / 2 + Math.sin(time * 0.0008) * (height * 0.3);
+                const radius1_2 = Math.min(width, height) * 0.3 + Math.cos(time * 0.0004) * 40;
+                const radius2_2 = Math.min(width, height) * 0.5 + Math.sin(time * 0.0005) * 60;
+
+                const gradient2 = ctx.createRadialGradient(centerX2, centerY2, radius1_2, centerX2, centerY2, radius2_2);
+                gradient2.addColorStop(0, color2);
+                gradient2.addColorStop(0.7, color1);
+                gradient2.addColorStop(1, 'rgba(0,0,0,0)');
+
+                ctx.globalAlpha = 0.6;
+                ctx.fillStyle = gradient2;
+                ctx.fillRect(0, 0, width, height);
+                ctx.globalAlpha = 1;
+
+                requestAnimationFrame(animateBackground);
+            }
+
+            // Call resize and animation on initial load and window resize
+            resizeCanvas();
+            window.addEventListener('resize', resizeCanvas);
+            animateBackground();
+
+            // --- Cart Count Functionality for Navbar ---
+            const cartCountSpan = document.getElementById('cart-count');
+            const mobileCartCountSpan = document.getElementById('cart-count-mobile');
+
+            function updateCartCountFromStorage() {
+                // Retrieve the shopping cart from localStorage
+                const cart = JSON.parse(localStorage.getItem('shoppingCart')) || [];
+                // Calculate the total number of items in the cart
+                const totalItems = cart.reduce((sum, item) => sum + item.quantity, 0);
+                // Update the displayed cart count for both desktop and mobile
+                if (cartCountSpan) {
+                    cartCountSpan.textContent = totalItems;
+                }
+                if (mobileCartCountSpan) {
+                    mobileCartCountSpan.textContent = totalItems;
+                }
+            }
+
+            // Initial update of the cart count
+            updateCartCountFromStorage();
+
+            // Listen for changes in localStorage from other tabs or windows
+            window.addEventListener('storage', (event) => {
+                if (event.key === 'shoppingCart') {
+                    updateCartCountFromStorage();
+                }
+            });
+        });
+    </script>
+</body>
+</html>

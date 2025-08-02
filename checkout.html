@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Checkout - Family 'Flower' Shop</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        html, body {
+            height: 100%; /* Ensure html and body take full height */
+        }
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: transparent; /* Make body transparent to show canvas */
+            position: relative; /* Needed for z-index context with canvas */
+            z-index: 1; /* Ensure body content is above the canvas */
+            display: flex; /* Use flexbox for layout */
+            flex-direction: column; /* Stack children vertically */
+        }
+        .editable-paragraph {
+            /* Basic styling for editable paragraphs */
+            padding: 0.5rem;
+            border-radius: 0.5rem;
+            transition: background-color 0.2s;
+        }
+        .editable-paragraph:hover {
+            background-color: rgba(218, 33, 33, 0.1);
+        }
+        .editable-paragraph:focus {
+            outline: 2px solid #63B3ED; /* Tailwind blue-400 */
+            background-color: #fff;
+        }
+        /* Styles for the live background canvas */
+        #jellyBackgroundCanvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -2; /* Ensure it's behind everything */
+            display: block;
+        }
+        /* Custom styles for the add to cart notification */
+        .add-to-cart-notification {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background-color: #4CAF50; /* Green */
+            color: white;
+            padding: 15px 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+            opacity: 0;
+            transform: translateY(20px);
+            transition: opacity 0.3s ease-out, transform 0.3s ease-out;
+            z-index: 1000;
+        }
+        .add-to-cart-notification.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        /* New custom theme classes */
+        .header-bg {
+            background-color: rgba(18, 18, 18, 0.7);
+            backdrop-filter: blur(10px);
+        }
+        .card-bg {
+            background-color: rgba(18, 18, 18, 0.5);
+            backdrop-filter: blur(5px);
+        }
+        .primary-color {
+            color: #A0522D;
+        }
+        .secondary-color {
+            color: #E6C29F;
+        }
+    </style>
+</head>
+<body class="bg-[#121212] text-[#E6C29F] overflow-x-hidden min-h-screen flex flex-col">
+
+    <!-- Live Background Canvas -->
+    <canvas id="jellyBackgroundCanvas"></canvas>
+
+    <!-- Header & Navigation -->
+    <header class="header-bg p-4 shadow-lg fixed top-0 w-full z-20">
+        <div class="container mx-auto flex items-center justify-between">
+            <!-- Logo and Title container -->
+            <div class="flex items-center space-x-4">
+                <!-- Rectangular logo with rounded corners -->
+                <div class="rounded-xl overflow-hidden">
+                    <img src="logo.png" alt="Family Flower Shop Logo" class="h-10 w-20 object-contain" onerror="this.onerror=null;this.src='https://placehold.co/80x40/5A67D8/FFFFFF?text=Logo';">
+                </div>
+                <h1 class="text-xl sm:text-2xl md:text-3xl font-bold text-[#A0522D]">Family 'Flower' Shop</h1>
+            </div>
+
+            <!-- Desktop Navigation Links -->
+            <nav class="hidden lg:block">
+                <ul class="flex space-x-8">
+                    <li><a href="index.html" class="text-white hover:text-[#E6C29F] transition-colors duration-300">Home</a></li>
+                    <li><a href="shop.html" class="text-white hover:text-[#E6C29F] transition-colors duration-300">Shop</a></li>
+                    <li><a href="contact_us.html" class="text-white hover:text-[#E6C29F] transition-colors duration-300">Contact Us</a></li>
+                    <li><a href="about_us.html" class="text-white hover:text-[#E6C29F] transition-colors duration-300">About Us</a></li>
+                    <li><a href="shopcart.html" class="text-white hover:text-[#E6C29F] transition-colors duration-300">Cart (<span id="cart-count">0</span>)</a></li>
+                </ul>
+            </nav>
+
+            <!-- Hamburger Menu Button for Mobile -->
+            <button id="menu-button" class="lg:hidden text-white focus:outline-none">
+                <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16m-7 6h7"></path>
+                </svg>
+            </button>
+        </div>
+        
+        <!-- Mobile Menu -->
+        <nav id="mobile-menu" class="lg:hidden mt-4 hidden">
+            <ul class="flex flex-col space-y-4 text-center">
+                <li><a href="index.html" class="block text-white hover:text-[#E6C29F] transition-colors duration-300">Home</a></li>
+                <li><a href="shop.html" class="block text-white hover:text-[#E6C29F] transition-colors duration-300">Shop</a></li>
+                <li><a href="contact_us.html" class="block text-white hover:text-[#E6C29F] transition-colors duration-300">Contact Us</a></li>
+                <li><a href="about_us.html" class="block text-white hover:text-[#E6C29F] transition-colors duration-300">About Us</a></li>
+                <li><a href="shopcart.html" class="block text-white hover:text-[#E6C29F] transition-colors duration-300">Cart (<span id="cart-count-mobile">0</span>)</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    <!-- Checkout Content Section -->
+    <main class="flex-grow py-24 px-4 flex justify-center">
+        <div class="max-w-4xl mx-auto card-bg rounded-xl shadow-lg p-6 text-[#E6C29F] w-full">
+            <!-- Order Summary -->
+            <h1 class="text-5xl font-extrabold text-center text-[#A0522D] mb-12">Checkout</h1>
+            <h2 class="text-3xl font-bold mb-6 text-center">Your Order</h2>
+            <div id="checkout-items" class="mb-6 border-b border-gray-600 pb-4">
+                <!-- Cart items will be dynamically loaded here by JavaScript -->
+                <p class="text-center text-xl" id="empty-checkout-message">Your cart is empty. Please add items to proceed.</p>
+            </div>
+
+            <div class="flex justify-between items-center mb-6">
+                <p class="text-2xl font-bold">Subtotal:</p>
+                <p class="text-2xl font-bold" id="checkout-subtotal">$0.00</p>
+            </div>
+
+            <!-- Delivery/Pickup Option -->
+            <div class="mb-6">
+                <h2 class="text-3xl font-bold mb-4 text-center">Choose Option</h2>
+                <div class="flex justify-center space-x-8">
+                    <label class="inline-flex items-center">
+                        <input type="radio" name="orderOption" value="Pick Up" id="pickup-radio" class="form-radio h-5 w-5 text-[#E6C29F]" checked>
+                        <span class="ml-2 text-xl">Pick Up</span>
+                    </label>
+                    <label class="inline-flex items-center">
+                        <input type="radio" name="orderOption" value="Delivery" id="delivery-radio" class="form-radio h-5 w-5 text-[#E6C29F]">
+                        <span class="ml-2 text-xl">Delivery ($10.00)</span>
+                    </label>
+                </div>
+            </div>
+
+            <!-- Customer Email Field (always visible) -->
+            <div class="mb-4 p-4 border border-gray-600 rounded-lg">
+                <label for="customerEmail" class="block text-lg font-semibold mb-2">Email Address (Required for Confirmation):</label>
+                <input type="email" id="customerEmail" class="w-full p-3 rounded-lg bg-gray-700 text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#E6C29F]" placeholder="E.g., example@email.com">
+            </div>
+
+            <!-- Delivery Details (conditionally visible) -->
+            <div id="delivery-details" class="mb-6 p-4 border border-gray-600 rounded-lg hidden">
+                <h3 class="text-2xl font-bold mb-4 text-center">Delivery Information</h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                    <div>
+                        <label for="firstNameInitial" class="block text-lg font-semibold mb-2">First Name Initial:</label>
+                        <input type="text" id="firstNameInitial" class="w-full p-3 rounded-lg bg-gray-700 text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#E6C29F]" maxlength="1" placeholder="E.g., J">
+                    </div>
+                    <div>
+                        <label for="lastName" class="block text-lg font-semibold mb-2">Last Full Name:</label>
+                        <input type="text" id="lastName" class="w-full p-3 rounded-lg bg-gray-700 text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#E6C29F]" placeholder="E.g., Doe">
+                    </div>
+                </div>
+                <div class="mb-4">
+                    <label for="deliveryAddress" class="block text-lg font-semibold mb-2">Delivery Address:</label>
+                    <input type="text" id="deliveryAddress" class="w-full p-3 rounded-lg bg-gray-700 text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#E6C29F]" placeholder="Street, City, Postal Code">
+                </div>
+                <div class="mb-4">
+                    <label for="phoneNumber" class="block text-lg font-semibold mb-2">Phone Number (Required):</label>
+                    <input type="tel" id="phoneNumber" class="w-full p-3 rounded-lg bg-gray-700 text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#E6C29F]" placeholder="E.g., 555-123-4567">
+                </div>
+            </div>
+
+            <!-- Notes Field -->
+            <div class="mb-8">
+                <label for="orderNotes" class="block text-lg font-semibold mb-2 text-center">Additional Notes:</label>
+                <textarea id="orderNotes" class="w-full p-3 rounded-lg bg-gray-700 text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#E6C29F]" rows="4" placeholder="Any special instructions or requests..."></textarea>
+            </div>
+
+            <!-- Final Total -->
+            <div class="border-t border-gray-600 pt-4 flex justify-between items-center mb-6">
+                <p class="text-3xl font-bold">Grand Total:</p>
+                <p class="text-3xl font-bold" id="grand-total">$0.00</p>
+            </div>
+
+            <!-- Place Order Button -->
+            <div class="text-center">
+                <button id="place-order-btn" class="bg-[#A0522D] text-white font-bold py-3 px-8 rounded-full shadow-lg hover:bg-[#C2794D] transition-all duration-300 w-full sm:w-auto">Place Order</button>
+            </div>
+        </div>
+    </main>
+
+    <!-- Add to Cart Notification (retained for consistency) -->
+    <div id="addToCartNotification" class="add-to-cart-notification">
+        Item added to cart!
+    </div>
+
+    <!-- Footer Section -->
+    <footer class="header-bg p-6 text-center text-[#E6C29F] mt-auto">
+        <p contenteditable="true" class="editable-paragraph mb-2">
+            Family 'Flower' Shop 2025©All rights reserved.
+        </p>
+        <p contenteditable="true" class="editable-paragraph font-bold">
+            DISCLAIMER: USE PRODUCTS RESPONSIBLY
+        </p>
+    </footer>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const checkoutItemsContainer = document.getElementById('checkout-items');
+            const checkoutSubtotalSpan = document.getElementById('checkout-subtotal');
+            const grandTotalSpan = document.getElementById('grand-total');
+            const cartCountSpan = document.getElementById('cart-count'); // For header cart count
+            const mobileCartCountSpan = document.getElementById('cart-count-mobile'); // For mobile header cart count
+            const emptyCheckoutMessage = document.getElementById('empty-checkout-message');
+
+            const pickupRadio = document.getElementById('pickup-radio');
+            const deliveryRadio = document.getElementById('delivery-radio');
+            const deliveryDetailsDiv = document.getElementById('delivery-details');
+            const firstNameInitialInput = document.getElementById('firstNameInitial');
+            const lastNameInput = document.getElementById('lastName');
+            const deliveryAddressInput = document.getElementById('deliveryAddress');
+            const phoneNumberInput = document.getElementById('phoneNumber');
+            const customerEmailInput = document.getElementById('customerEmail'); 
+            const orderNotesTextarea = document.getElementById('orderNotes');
+            const placeOrderBtn = document.getElementById('place-order-btn');
+
+            // Hamburger menu elements
+            const menuButton = document.getElementById('menu-button');
+            const mobileMenu = document.getElementById('mobile-menu');
+
+            // Event listener for the hamburger menu button
+            if (menuButton) {
+                menuButton.addEventListener('click', () => {
+                    mobileMenu.classList.toggle('hidden');
+                });
+            }
+
+            const DELIVERY_FEE = 10.00;
+
+            // --- IMPORTANT: YOUR JOTFORM SUBMISSION URL ---
+            // This URL is specific to your Jotform form: https://form.jotform.com/252067784355061
+            // The submission endpoint is typically: https://submit.jotform.com/submit/YOUR_FORM_ID/
+            const JOTFORM_SUBMIT_URL = 'https://submit.jotform.com/submit/252067784355061/'; 
+
+            // Function to load cart from localStorage
+            function loadCart() {
+                return JSON.parse(localStorage.getItem('shoppingCart')) || [];
+            }
+
+            // Function to save cart to localStorage
+            function saveCart(cart) {
+                localStorage.setItem('shoppingCart', JSON.stringify(cart));
+                updateCartDisplay(); // Update display after saving
+            }
+
+            // Function to update cart count in the navbar
+            function updateHeaderCartCount(cart) {
+                const totalItems = cart.reduce((sum, item) => sum + item.quantity, 0);
+                if (cartCountSpan) cartCountSpan.textContent = totalItems;
+                if (mobileCartCountSpan) mobileCartCountSpan.textContent = totalItems;
+            }
+
+            // Function to render cart items and calculate totals
+            function updateCartDisplay() {
+                const cart = loadCart();
+                checkoutItemsContainer.innerHTML = ''; // Clear existing items
+                let subtotal = 0;
+
+                if (cart.length === 0) {
+                    emptyCheckoutMessage.classList.remove('hidden');
+                    placeOrderBtn.disabled = true; // Disable order button if cart is empty
+                    placeOrderBtn.classList.add('opacity-50', 'cursor-not-allowed');
+                } else {
+                    emptyCheckoutMessage.classList.add('hidden');
+                    placeOrderBtn.disabled = false;
+                    placeOrderBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+
+                    cart.forEach(item => {
+                        const itemElement = document.createElement('div');
+                        itemElement.classList.add('flex', 'justify-between', 'items-center', 'py-2', 'last:border-b-0');
+                        itemElement.innerHTML = `
+                            <p class="text-xl font-semibold">${item.name} (x${item.quantity})</p>
+                            <p class="text-xl font-semibold">$${(item.price * item.quantity).toFixed(2)}</p>
+                        `;
+                        checkoutItemsContainer.appendChild(itemElement);
+                        subtotal += item.price * item.quantity;
+                    });
+                }
+
+                checkoutSubtotalSpan.textContent = `$${subtotal.toFixed(2)}`;
+                calculateGrandTotal(subtotal);
+                updateHeaderCartCount(cart); // Update header cart count
+            }
+
+            // Function to calculate grand total based on delivery option
+            function calculateGrandTotal(currentSubtotal) {
+                let grandTotal = currentSubtotal;
+                if (deliveryRadio.checked) {
+                    grandTotal += DELIVERY_FEE;
+                }
+                grandTotalSpan.textContent = `$${grandTotal.toFixed(2)}`;
+            }
+
+            // Event listeners for delivery/pickup radio buttons
+            pickupRadio.addEventListener('change', function() {
+                deliveryDetailsDiv.classList.add('hidden');
+                // Clear delivery-specific fields when switching to pickup
+                firstNameInitialInput.value = '';
+                lastNameInput.value = '';
+                deliveryAddressInput.value = '';
+                phoneNumberInput.value = '';
+                calculateGrandTotal(parseFloat(checkoutSubtotalSpan.textContent.replace('$', '')));
+            });
+
+            deliveryRadio.addEventListener('change', function() {
+                deliveryDetailsDiv.classList.remove('hidden');
+                calculateGrandTotal(parseFloat(checkoutSubtotalSpan.textContent.replace('$', '')));
+            });
+
+            // Event listener for Place Order button
+            placeOrderBtn.addEventListener('click', async function() {
+                const cart = loadCart();
+                if (cart.length === 0) {
+                    // Using a custom modal instead of alert
+                    showModal("Your cart is empty. Please add items before placing an order.");
+                    return;
+                }
+
+                // Universal validation for customer email
+                if (!customerEmailInput.value) {
+                    showModal("Please provide your email address for order confirmation.");
+                    return;
+                }
+
+                // Basic validation for delivery
+                if (deliveryRadio.checked) {
+                    if (!firstNameInitialInput.value || !lastNameInput.value || !deliveryAddressInput.value || !phoneNumberInput.value) {
+                        showModal("Please fill in all required delivery information fields including phone number.");
+                        return;
+                    }
+                }
+
+                // Generate order details
+                const orderId = Date.now().toString().slice(-6); // Last 6 digits of timestamp
+                const orderDate = new Date().toLocaleString('en-CA', {
+                    year: 'numeric', month: '2-digit', day: '2-digit',
+                    hour: '2-digit', minute: '2-digit', second: '2-digit',
+                    hour12: false // Use 24-hour format
+                }).replace(',', ''); // Remove comma from date string
+
+                const orderOption = pickupRadio.checked ? "Pick Up" : "Delivery";
+                const subtotalValue = parseFloat(checkoutSubtotalSpan.textContent.replace('$', ''));
+                const deliveryFeeValue = deliveryRadio.checked ? DELIVERY_FEE : 0;
+                const grandTotalValue = parseFloat(grandTotalSpan.textContent.replace('$', ''));
+                const notes = orderNotesTextarea.value || "None";
+
+                // Generate ordered items HTML summary string
+                let orderedItemsHtml = '';
+                cart.forEach(item => {
+                    orderedItemsHtml += `${item.name} (x${item.quantity}): $${(item.price * item.quantity).toFixed(2)}\n`;
+                });
+
+                // Prepare data for Jotform submission
+                const jotformData = new URLSearchParams();
+                jotformData.append('q4_orderId', orderId); 
+                jotformData.append('q5_orderDate', orderDate); 
+                jotformData.append('q6_orderOption', orderOption);
+                jotformData.append('q8_firstNameInitial', firstNameInitialInput.value);
+                jotformData.append('q7_lastName', lastNameInput.value); 
+                jotformData.append('q9_deliveryAddress', deliveryAddressInput.value);
+                jotformData.append('q10_phoneNumber', phoneNumberInput.value); 
+                jotformData.append('q21_customerEmail', customerEmailInput.value); 
+                jotformData.append('q11_orderedItemsHtmlSummary', orderedItemsHtml);
+                jotformData.append('q12_subtotal', subtotalValue.toFixed(2));
+                jotformData.append('q13_deliveryFee', deliveryFeeValue.toFixed(2));
+                jotformData.append('q14_grandTotal', grandTotalValue.toFixed(2));
+                jotformData.append('q15_additionalNotes', notes);
+
+                try {
+                    // Send data to Jotform
+                    const jotformResponse = await fetch(JOTFORM_SUBMIT_URL, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/x-www-form-urlencoded',
+                        },
+                        body: jotformData.toString(),
+                        mode: 'no-cors' // Use 'no-cors' to prevent CORS errors.
+                    });
+
+                    console.log('Order data sent to Jotform.');
+
+                    // Clear the cart after successful order placement
+                    localStorage.removeItem('shoppingCart');
+                    updateCartDisplay(); // Update display to show empty cart
+
+                    // Redirect to the thank you page
+                    window.location.href = 'thankyou.html';
+
+                } catch (error) {
+                    console.error('Error sending order to Jotform:', error);
+                    showModal('There was an error placing your order. Please try again or contact support.');
+                }
+            });
+
+            // Initial display update when the page loads
+            updateCartDisplay();
+
+            // Listen for changes in localStorage from other pages (e.g., when an item is added on shop.html)
+            window.addEventListener('storage', function(event) {
+                if (event.key === 'shoppingCart') {
+                    updateCartDisplay();
+                }
+            });
+
+            // --- Live Background Animation Logic ---
+            const canvas = document.getElementById('jellyBackgroundCanvas');
+            const ctx = canvas.getContext('2d');
+            let width, height;
+            let time = 0;
+
+            // Updated colors to match the shopcart.html theme
+            const color1 = '#A0522D';
+            const color2 = '#4A2A1A';
+
+            function resizeCanvas() {
+                width = window.innerWidth;
+                height = window.innerHeight;
+                canvas.width = width;
+                canvas.height = height;
+            }
+
+            function drawBackground() {
+                ctx.clearRect(0, 0, width, height);
+
+                const centerX = width / 2 + Math.sin(time * 0.0005) * (width * 0.2);
+                const centerY = height / 2 + Math.cos(time * 0.0007) * (height * 0.2);
+                const radius1 = Math.min(width, height) * 0.4 + Math.sin(time * 0.0003) * 50;
+                const radius2 = Math.min(width, height) * 0.6 + Math.cos(time * 0.0004) * 70;
+
+                const gradient = ctx.createRadialGradient(centerX, centerY, radius1, centerX, centerY, radius2);
+                gradient.addColorStop(0, color1);
+                gradient.addColorStop(0.7, color2);
+                gradient.addColorStop(1, 'rgba(0,0,0,0)');
+
+                ctx.fillStyle = gradient;
+                ctx.fillRect(0, 0, width, height);
+
+                const centerX2 = width / 2 + Math.cos(time * 0.0006) * (width * 0.3);
+                const centerY2 = height / 2 + Math.sin(time * 0.0008) * (height * 0.3);
+                const radius1_2 = Math.min(width, height) * 0.3 + Math.cos(time * 0.0004) * 40;
+                const radius2_2 = Math.min(width, height) * 0.5 + Math.sin(time * 0.0005) * 60;
+
+                const gradient2 = ctx.createRadialGradient(centerX2, centerY2, radius1_2, centerX2, centerY2, radius2_2);
+                gradient2.addColorStop(0, color2);
+                gradient2.addColorStop(0.7, color1);
+                gradient2.addColorStop(1, 'rgba(0,0,0,0)');
+
+                ctx.globalAlpha = 0.6;
+                ctx.fillStyle = gradient2;
+                ctx.fillRect(0, 0, width, height);
+                ctx.globalAlpha = 1;
+            }
+
+            function animateBackground() {
+                time += 1;
+                drawBackground();
+                requestAnimationFrame(animateBackground);
+            }
+
+            resizeCanvas();
+            window.addEventListener('resize', resizeCanvas);
+            animateBackground();
+            
+            // --- Custom Modal/Notification Logic ---
+            function showModal(message) {
+                const modal = document.createElement('div');
+                modal.className = 'fixed inset-0 bg-gray-900 bg-opacity-75 flex items-center justify-center z-50';
+                modal.innerHTML = `
+                    <div class="bg-gray-800 text-white p-8 rounded-lg shadow-xl text-center max-w-sm mx-4">
+                        <h3 class="text-2xl font-bold mb-4 text-[#E6C29F]">Notice</h3>
+                        <p>${message}</p>
+                        <button class="mt-6 bg-[#A0522D] hover:bg-[#C2794D] text-white font-bold py-2 px-6 rounded-full transition-all duration-300 close-modal">
+                            Close
+                        </button>
+                    </div>
+                `;
+                document.body.appendChild(modal);
+
+                modal.querySelector('.close-modal').addEventListener('click', () => {
+                    document.body.removeChild(modal);
+                });
+            }
+        });
+    </script>
+</body>
+</html>

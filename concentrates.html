@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Concentrates - Family 'Flower' Shop</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: transparent;
+            position: relative;
+            z-index: 1;
+        }
+        .editable-paragraph {
+            padding: 0.5rem;
+            border-radius: 0.5rem;
+            transition: background-color 0.2s;
+        }
+        .editable-paragraph:hover {
+            background-color: rgba(255, 255, 255, 0.1);
+        }
+        .editable-paragraph:focus {
+            outline: 2px solid #63B3ED;
+            background-color: #fff;
+        }
+        .live-background-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -2;
+            pointer-events: none;
+        }
+        .product-card {
+            background-color: rgba(30, 41, 59, 0.8);
+            border: 2px solid rgba(160, 82, 45, 0.4);
+            transition: transform 0.3s ease-in-out, box-shadow 0.3s ease-in-out;
+            transform: scale(1);
+            border-radius: 0.75rem;
+        }
+        .product-card:hover {
+            transform: scale(1.05);
+            box-shadow: 0 10px 20px rgba(160, 82, 45, 0.5);
+        }
+        @keyframes slideInRight {
+            from {
+                transform: translateX(100%);
+            }
+            to {
+                transform: translateX(0);
+            }
+        }
+        .animate-slide-in-right {
+            animation: slideInRight 0.5s ease-out forwards;
+        }
+        .header-bg {
+            background-color: rgba(18, 18, 18, 0.7);
+            backdrop-filter: blur(10px);
+        }
+        .input-dark {
+            background-color: rgba(18, 18, 18, 0.5);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: #E6C29F;
+        }
+    </style>
+</head>
+<body class="bg-[#121212] text-white overflow-x-hidden">
+    <canvas id="shootingStarsCanvas" class="live-background-canvas"></canvas>
+
+    <div class="relative z-10 flex flex-col min-h-screen">
+        <header class="bg-gray-900 bg-opacity-70 backdrop-blur-md p-4 shadow-lg fixed top-0 w-full z-20">
+            <div class="container mx-auto flex items-center space-x-8">
+                <!-- Rectangular logo with rounded corners -->
+                <div class="rounded-xl overflow-hidden">
+                    <img src="logo.png" alt="Family Flower Shop Logo" class="h-10 w-20 object-contain" onerror="this.onerror=null;this.src='https://placehold.co/80x40/5A67D8/FFFFFF?text=Logo';">
+                </div>
+                <h1 class="text-3xl font-bold text-[#A0522D]">Family 'Flower' Shop</h1>
+                <nav>
+                    <ul class="flex space-x-4">
+                        <li><a href="index.html" class="text-white hover:text-[#E6C29F] transition-colors duration-300">Home</a></li>
+                        <li><a href="shop.html" class="text-[#E6C29F] font-bold">Shop</a></li>
+                        <li><a href="contact_us.html" class="text-white hover:text-[#E6C29F] transition-colors duration-300">Contact Us</a></li>
+                        <li><a href="about_us.html" class="text-white hover:text-[#E6C29F] transition-colors duration-300">About Us</a></li>
+                        <li><a href="shopcart.html" class="text-white hover:text-[#E6C29F] transition-colors duration-300">Cart (<span id="cart-count">0</span>)</a></li>
+                    </ul>
+                </nav>
+            </div>
+        </header>
+
+        <main class="flex-grow pt-24 pb-8">
+            <div class="container mx-auto px-4">
+                <h2 class="text-4xl font-extrabold text-center mb-8 text-white">CONCENTRATES</h2>
+                
+                <p class="text-center text-gray-300 max-w-2xl mx-auto mb-12 editable-paragraph" contenteditable="true">
+                    Explore our potent selection of cannabis products.
+                </p>
+
+                <div class="flex justify-center space-x-4 mb-8">
+                    <button onclick="filterProducts('All')" class="bg-[#A0522D] text-white px-6 py-2 rounded-full font-bold hover:bg-[#E6C29F] hover:text-gray-900 transition-colors duration-300">All</button>
+                    <button onclick="filterProducts('Concentrate')" class="bg-gray-700 text-[#E6C29F] px-6 py-2 rounded-full font-bold hover:bg-[#A0522D] hover:text-white transition-colors duration-300">Concentrate</button>
+                    <button onclick="filterProducts('Sativa')" class="bg-gray-700 text-[#E6C29F] px-6 py-2 rounded-full font-bold hover:bg-[#A0522D] hover:text-white transition-colors duration-300">Sativa</button>
+                    <button onclick="filterProducts('Indica')" class="bg-gray-700 text-[#E6C29F] px-6 py-2 rounded-full font-bold hover:bg-[#A0522D] hover:text-white transition-colors duration-300">Indica</button>
+                    <button onclick="filterProducts('Hybrid')" class="bg-gray-700 text-[#E6C29F] px-6 py-2 rounded-full font-bold hover:bg-[#A0522D] hover:text-white transition-colors duration-300">Hybrid</button>
+                </div>
+
+                <div id="product-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-8">
+                    </div>
+            </div>
+        </main>
+
+        <footer class="header-bg p-6 text-center text-gray-400">
+            <p>&copy; 2024 Family 'Flower' Shop. All rights reserved.</p>
+        </footer>
+    </div>
+
+    <div id="cart-notification" class="fixed bottom-4 right-4 bg-gray-800 text-white p-4 rounded-xl shadow-lg transform transition-transform duration-500 hidden z-50">
+        <div class="flex items-center space-x-4">
+            <img id="cart-item-image" src="" alt="Product Image" class="w-16 h-16 object-cover rounded-md">
+            <div>
+                <p class="font-bold text-[#E6C29F]">Added to cart!</p>
+                <p id="cart-item-name" class="text-sm"></p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- Product Data Array ---
+        const products = [
+    { name: "CBD/THC", price: "20.00", type: "Concentrate", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2022/05/signal-2022-05-25-18-06-33-475.jpg" },
+    { name: "Battery", price: "20.00", type: "Concentrate", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2024/01/IMG_6070-1-scaled.jpeg" },
+    { name: "Gold Seal Black Hash", price: "10.00", type: "Concentrate", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2024/02/IMG_0913.jpg" },
+    { name: "Moon Rockets", price: "15.00", type: "Concentrate", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2024/02/Moon-Star-3-2.jpeg" },
+    { name: "Moonshots", price: "15.00", type: "Concentrate", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2024/02/Moon-Star-2.jpeg" },
+    { name: "Honey Oil", price: "15.00", type: "Concentrate", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2024/02/IMG_6111-1-scaled.jpeg" },
+    { name: "Nova Cartridge - Cherry Limeade", price: "20.00", type: "Hybrid", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2024/10/IMG_0885.jpg" },
+    { name: "Wonka Carts - Strawberry Splash", price: "20.00", type: "Indica", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/02/Photoroom_20250227_162244.jpg" },
+    { name: "Wonka Carts - Gobstopper", price: "20.00", type: "Indica", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/02/Photoroom_20250227_162259.jpg" },
+    { name: "Wonka Carts - Coffee Crisp", price: "20.00", type: "Indica", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/02/Photoroom_20250227_162314.jpg" },
+    { name: "Wonka Carts - Hubba Bubba", price: "20.00", type: "Indica", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/02/Photoroom_20250227_162400.jpg" },
+    { name: "Wonka Carts - Runtz", price: "20.00", type: "Indica", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/02/Photoroom_20250227_162425.jpg" },
+    { name: "Wonka Carts - Popsicle", price: "20.00", type: "Indica", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/02/Photoroom_20250227_162446.jpg" },
+    { name: "Wonka Carts - Grape Gushers", price: "20.00", type: "Indica", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/02/Photoroom_20250227_162508.jpg" },
+    { name: "Wonka Carts - Mug Root Beer", price: "20.00", type: "Indica", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/02/Photoroom_20250227_162527.jpg" },
+    { name: "Wonka Carts - Strawberry Banana", price: "20.00", type: "Hybrid", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/02/Photoroom_20250227_162546.jpg" },
+    { name: "Wonka Carts - Skittles", price: "20.00", type: "Hybrid", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/02/Photoroom_20250227_162610.jpg" },
+    { name: "Wonka Carts - Sour Patch Kids", price: "20.00", type: "Hybrid", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/02/Photoroom_20250227_162648.jpg" },
+    { name: "Wonka Carts - Blue Raspberry Icee", price: "20.00", type: "Hybrid", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/02/Photoroom_20250227_162713.jpg" },
+    { name: "Wonka Carts - Laffy Taffy", price: "20.00", type: "Hybrid", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/02/Photoroom_20250227_162730.jpg" },
+    { name: "Wonka Carts - Cherry Coca-Cola", price: "20.00", type: "Hybrid", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/02/Photoroom_20250227_162752.jpg" },
+    { name: "Wonka Carts - Cinnabon", price: "20.00", type: "Hybrid", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/02/Photoroom_20250227_162828.jpg" },
+    { name: "Wonka Carts - Water Melon", price: "20.00", type: "Hybrid", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/02/Photoroom_20250227_162844.jpg" },
+    { name: "Wonka Carts - Nerds", price: "20.00", type: "Sativa", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/02/Photoroom_20250227_162904.jpg" },
+    { name: "Wonka Carts - Jolly Rancher Tropical", price: "20.00", type: "Sativa", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/02/Photoroom_20250227_162926.jpg" },
+    { name: "Wonka Carts - Fuzzy Peach", price: "20.00", type: "Sativa", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/02/Photoroom_20250227_162949.jpg" },
+    { name: "Wonka Carts - LifeSavers", price: "20.00", type: "Sativa", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/02/Photoroom_20250227_163009.jpg" },
+    { name: "Wonka Carts - Fun Dip", price: "20.00", type: "Sativa", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/02/Photoroom_20250227_163042-2.jpg" },
+    { name: "Wonka Carts - Pineapple Express", price: "20.00", type: "Sativa", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/02/Photoroom_20250227_163058.jpg" },
+    { name: "Wonka Carts - Haribo Berries", price: "20.00", type: "Sativa", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/02/Photoroom_20250227_163125.jpg" },
+    { name: "Wonka Carts - Starburst All Pink", price: "20.00", type: "Sativa", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/02/Photoroom_20250227_163151.jpg" },
+    { name: "Vapelicious - Cart - Mango Wango", price: "20.00", type: "Hybrid", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/04/Photoroom_20250414_202229.jpg" },
+    { name: "Vapelicious - Cart - Juicy Fruit", price: "20.00", type: "Hybrid", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/04/Photoroom_20250414_202250.jpg" },
+    { name: "Vapelicious - Cart - Jolly Rancher", price: "20.00", type: "Hybrid", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/04/Photoroom_20250414_202416.jpg" },
+    { name: "Vapelicious - Cart - Blueberry Lemonade", price: "20.00", type: "Hybrid", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/04/Photoroom_20250414_202437.jpg" },
+    { name: "Vapelicious - Cart - Pineapple Rings", price: "20.00", type: "Hybrid", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/04/Photoroom_20250414_202458.jpg" },
+    { name: "Vapelicious - Cart - Very Cherry", price: "20.00", type: "Sativa", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/04/Photoroom_20250414_202522.jpg" },
+    { name: "Vapelicious - Cart - Blueberry Fizz", price: "20.00", type: "Sativa", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/04/Photoroom_20250414_202544.jpg" },
+    { name: "Vapelicious - Cart - Berry Blizzard", price: "20.00", type: "Sativa", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/04/Photoroom_20250414_202625.jpg" },
+    { name: "Vapelicious - Cart - Bubble Yum", price: "20.00", type: "Indica", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/04/Photoroom_20250414_202900.jpg" },
+    { name: "THC 4EVER Cartridge - Gelato", price: "20.00", type: "Hybrid", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/05/Photoroom_20250523_102650.jpg" },
+    { name: "THC 4EVER Cartridge - Sour Diesel", price: "20.00", type: "Sativa", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/05/Photoroom_20250523_103043.jpg" },
+    { name: "Disposable Pen - FCK'D UP - Purple Punch", price: "30.00", type: "Indica", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_161403.jpg" },
+    { name: "Disposable Pen - FCK'D UP - Slurricane", price: "30.00", type: "Indica", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_161344.jpg" },
+    { name: "Disposable Pen - FCK'D UP - Grape God", price: "30.00", type: "Indica", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_161320.jpg" },
+    { name: "Disposable Pen - FCK'D UP - Apple Rings", price: "30.00", type: "Indica", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_161306.jpg" },
+    { name: "Disposable Pen - FCK'D UP - Blueberry Jam", price: "30.00", type: "Indica", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_161252.jpg" },
+    { name: "Disposable Pen - FCK'D UP - Runtz O.G", price: "30.00", type: "Indica", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_161234.jpg" },
+    { name: "Disposable Pen - FCK'D UP - Pink O.G", price: "30.00", type: "Indica", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_161219.jpg" },
+    { name: "Disposable Pen - FCK'D UP - Mango Kush", price: "30.00", type: "Indica", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_161203.jpg" },
+    { name: "Disposable Pen - FCK'D UP - Watermelon", price: "30.00", type: "Indica", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_161150.jpg" },
+    { name: "Disposable Pen - FCK'D UP - Green Crack", price: "30.00", type: "Indica", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_161134.jpg" },
+    { name: "Disposable Pen - FCK'D UP - Gorilla Glue", price: "30.00", type: "Hybrid", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_161118.jpg" },
+    { name: "Disposable Pen - FCK'D UP - Pina Colada", price: "30.00", type: "Hybrid", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_161102.jpg" },
+    { name: "Disposable Pen - FCK'D UP - Peach Ice", price: "30.00", type: "Hybrid", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_161044.jpg" },
+    { name: "Disposable Pen - FCK'D UP - Wedding Crashers", price: "30.00", type: "Hybrid", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_161028.jpg" },
+    { name: "Disposable Pen - FCK'D UP - Rainbow Sherbet", price: "30.00", type: "Hybrid", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_161008.jpg" },
+    { name: "Disposable Pen - FCK'D UP - Gelato", price: "30.00", type: "Hybrid", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_160950.jpg" },
+    { name: "Disposable Pen - FCK'D UP - Fruit Punch", price: "30.00", type: "Hybrid", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_160935.jpg" },
+    { name: "Disposable Pen - FCK'D UP - Blue Dream", price: "30.00", type: "Hybrid", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_160920.jpg" },
+    { name: "Disposable Pen - FCK'D UP - Pineapple Express", price: "30.00", type: "Sativa", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_160902.jpg" },
+    { name: "Disposable Pen - FCK'D UP - Jack Herer", price: "30.00", type: "Sativa", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_160847.jpg" },
+    { name: "Disposable Pen - FCK'D UP - Cherry Punch", price: "30.00", type: "Sativa", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_160830.jpg" },
+    { name: "Disposable Pen - FCK'D UP - Pink Guava", price: "30.00", type: "Sativa", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_160812.jpg" },
+    { name: "Disposable Pen - FCK'D UP - Strawberry Cough", price: "30.00", type: "Sativa", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_160751.jpg" },
+    { name: "Disposable Pen - FCK'D UP - Orange Creamsicle", price: "30.00", type: "Sativa", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_160735.jpg" },
+    { name: "Disposable 1G Pen - Wonka - Root Beer", price: "30.00", type: "Indica", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_164341.jpg" },
+    { name: "Disposable 1G Pen - Wonka - Pepsi", price: "30.00", type: "Indica", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_164355.jpg" },
+    { name: "Disposable 1G Pen - Wonka - Dunkaroos", price: "30.00", type: "Indica", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_164409.jpg" },
+    { name: "Disposable 1G Pen - Wonka - Sour Kiwi", price: "30.00", type: "Indica", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_164425.jpg" },
+    { name: "Disposable 1G Pen - Wonka - Hubba Bubba", price: "30.00", type: "Indica", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_164439.jpg" },
+    { name: "Disposable 1G Pen - Wonka - Grape Gushers", price: "30.00", type: "Indica", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_164455.jpg" },
+    { name: "Disposable 1G Pen - Wonka - Coffee Crisp", price: "30.00", type: "Indica", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_164510.jpg" },
+    { name: "Disposable 1G Pen - Wonka - Sweet Tarts", price: "30.00", type: "Indica", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_164529.jpg" },
+    { name: "Disposable 1G Pen - Wonka - Sour Cherry Blaster", price: "30.00", type: "Indica", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_164544.jpg" },
+    { name: "Disposable 1G Pen - Wonka - Gobstopper", price: "30.00", type: "Indica", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_164558.jpg" },
+    { name: "Disposable 1G Pen - Wonka - Strawberry Splash", price: "30.00", type: "Indica", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_164615.jpg" },
+    { name: "Disposable 1G Pen - Wonka - Banana Split", price: "30.00", type: "Indica", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_164629.jpg" },
+    { name: "Disposable 1G Pen - Wonka - Runts", price: "30.00", type: "Indica", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_164645.jpg" },
+    { name: "Disposable 1G Pen - Wonka - Air Head", price: "30.00", type: "Indica", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_164659.jpg" },
+    { name: "Disposable 1G Pen - Wonka - Gummy Bear", price: "30.00", type: "Indica", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_164714.jpg" },
+    { name: "Disposable 1G Pen - Wonka - Fire Cracker", price: "30.00", type: "Indica", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_164748.jpg" },
+    { name: "Disposable 1G Pen - Wonka - Pina Colada", price: "30.00", type: "Indica", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_164804.jpg" },
+    { name: "Disposable 1G Pen - Wonka - Strawberry Banana", price: "30.00", type: "Hybrid", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_164818.jpg" },
+    { name: "Disposable 1G Pen - Wonka - Blueberry Cheesecake", price: "30.00", type: "Hybrid", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_164832.jpg" },
+    { name: "Disposable 1G Pen - Wonka - Cherry Cola", price: "30.00", type: "Hybrid", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_164848.jpg" },
+    { name: "Disposable 1G Pen - Wonka - Crush Lime", price: "30.00", type: "Hybrid", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_164909.jpg" },
+    { name: "Disposable 1G Pen - Wonka - Orange Julius", price: "30.00", type: "Hybrid", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_164924.jpg" },
+    { name: "Disposable 1G Pen - Wonka - Peach Pie", price: "30.00", type: "Hybrid", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_164939.jpg" },
+    { name: "Disposable 1G Pen - Wonka - Laffy Taffy", price: "30.00", type: "Hybrid", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_164955.jpg" },
+    { name: "Disposable 1G Pen - Wonka - Skittles", price: "30.00", type: "Hybrid", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_165012.jpg" },
+    { name: "Disposable 1G Pen - Wonka - Watermelon", price: "30.00", type: "Hybrid", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_165030.jpg" },
+    { name: "Disposable 1G Pen - Wonka - Green Apple Soda", price: "30.00", type: "Hybrid", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_165050.jpg" },
+    { name: "Disposable 1G Pen - Wonka - Sour Patch Kids", price: "30.00", type: "Hybrid", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_165110.jpg" },
+    { name: "Disposable 1G Pen - Wonka - Cinnabon", price: "30.00", type: "Hybrid", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_165129.jpg" },
+    { name: "Disposable 1G Pen - Wonka - Blue Raspberry Ice", price: "30.00", type: "Hybrid", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_165144.jpg" },
+    { name: "Disposable 1G Pen - Wonka - Mango", price: "30.00", type: "Hybrid", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_165200.jpg" },
+    { name: "Disposable 1G Pen - Wonka - Swedish Berries", price: "30.00", type: "Hybrid", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_165218.jpg" },
+    { name: "Disposable 1G Pen - Wonka - Cotton Candy", price: "30.00", type: "Hybrid", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_165234.jpg" },
+    { name: "Disposable 1G Pen - Wonka - Hawaiian Punch", price: "30.00", type: "Sativa", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_165251.jpg" },
+    { name: "Disposable 1G Pen - Wonka - Blackberry Jam", price: "30.00", type: "Sativa", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_165335.jpg" },
+    { name: "Disposable 1G Pen - Wonka - LifeSavers", price: "30.00", type: "Sativa", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_165350.jpg" },
+    { name: "Disposable 1G Pen - Wonka - Cream Soda", price: "30.00", type: "Sativa", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_165405.jpg" },
+    { name: "Disposable 1G Pen - Wonka - Lemon Gelato", price: "30.00", type: "Sativa", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_165419.jpg" },
+    { name: "Disposable 1G Pen - Wonka - Jolly Rancher", price: "30.00", type: "Sativa", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_165432.jpg" },
+    { name: "Disposable 1G Pen - Wonka - Berries", price: "30.00", type: "Sativa", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_165446.jpg" },
+    { name: "Disposable 1G Pen - Wonka - Honeydew Melon", price: "30.00", type: "Sativa", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_165501.jpg" },
+    { name: "Disposable 1G Pen - Wonka - Guava Squeeze", price: "30.00", type: "Sativa", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_165535.jpg" },
+    { name: "Disposable 1G Pen - Wonka - Fun Dip", price: "30.00", type: "Sativa", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_165553.jpg" },
+    { name: "Disposable 2G Pen - Wonka - Sour Keys", price: "40.00", type: "Sativa", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_191912.jpg" },
+    { name: "Disposable 2G Pen - Wonka - Tropicana Banana", price: "40.00", type: "Sativa", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_191857.jpg" },
+    { name: "Disposable 2G Pen - Wonka - Berries", price: "40.00", type: "Sativa", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_191844.jpg" },
+    { name: "Disposable 2G Pen - Wonka - Blackberry Jam", price: "40.00", type: "Sativa", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_191831.jpg" },
+    { name: "Disposable 2G Pen - Wonka - Hawaiian Punch", price: "40.00", type: "Sativa", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_191817.jpg" },
+    { name: "Disposable 2G Pen - Wonka - Guava Squeeze", price: "40.00", type: "Sativa", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_191803.jpg" },
+    { name: "Disposable 2G Pen - Wonka - Lemon Gelato", price: "40.00", type: "Sativa", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_191748.jpg" },
+    { name: "Disposable 2G Pen - Wonka - Nerds", price: "40.00", type: "Sativa", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_191735.jpg" },
+    { name: "Disposable 2G Pen - Wonka - Pineapple Express", price: "40.00", type: "Sativa", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_191721.jpg" },
+    { name: "Disposable 2G Pen - Wonka - Jolly Rancher", price: "40.00", type: "Sativa", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_191707.jpg" },
+    { name: "Disposable 2G Pen - Wonka - Blueberry Jello", price: "40.00", type: "Sativa", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_191652.jpg" },
+    { name: "Disposable 2G Pen - Wonka - Fun Dip", price: "40.00", type: "Sativa", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_191638.jpg" },
+    { name: "Disposable 2G Pen - Wonka - Fuzzy Peach", price: "40.00", type: "Sativa", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_191624.jpg" },
+    { name: "Disposable 2G Pen - Wonka - Life saver", price: "40.00", type: "Sativa", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_191610.jpg" },
+    { name: "Disposable 2G Pen - Wonka - Cream Soda", price: "40.00", type: "Sativa", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_191514.jpg" },
+    { name: "Disposable 2G Pen - Wonka - Honey Dew Melon", price: "40.00", type: "Sativa", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_191441.jpg" },
+    { name: "Disposable 2G Pen - Wonka - Green Apple Soda", price: "40.00", type: "Hybrid", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_191428.jpg" },
+    { name: "Disposable 2G Pen - Wonka - Watermelon", price: "40.00", type: "Hybrid", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_191412.jpg" },
+    { name: "Disposable 2G Pen - Wonka - Monster", price: "40.00", type: "Hybrid", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_191358.jpg" },
+    { name: "Disposable 2G Pen - Wonka - Crush Lime", price: "40.00", type: "Hybrid", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_191341.jpg" },
+    { name: "Disposable 2G Pen - Wonka - Cotton Candy", price: "40.00", type: "Hybrid", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_191323.jpg" },
+    { name: "Disposable 2G Pen - Wonka - Sour Patch Kids", price: "40.00", type: "Hybrid", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_191307.jpg" },
+    { name: "Disposable 2G Pen - Wonka - Cherry Cola", price: "40.00", type: "Hybrid", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_191251.jpg" },
+    { name: "Disposable 2G Pen - Wonka - Orange Julis", price: "40.00", type: "Hybrid", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_191235.jpg" },
+    { name: "Disposable 2G Pen - Wonka - Mango", price: "40.00", type: "Hybrid", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_191220.jpg" },
+    { name: "Disposable 2G Pen - Wonka - Peach Pie", price: "40.00", type: "Hybrid", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_191200.jpg" },
+    { name: "Disposable 2G Pen - Wonka - Laffy Taffy", price: "40.00", type: "Hybrid", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_191144.jpg" },
+    { name: "Disposable 2G Pen - Wonka - Skittles", price: "40.00", type: "Hybrid", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_191124.jpg" },
+    { name: "Disposable 2G Pen - Wonka - Swedish Berries", price: "40.00", type: "Hybrid", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_191105.jpg" },
+    { name: "Disposable 2G Pen - Wonka - Blueberry Cheesecake", price: "40.00", type: "Hybrid", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_191044.jpg" },
+    { name: "Disposable 2G Pen - Wonka - Cinnabon", price: "40.00", type: "Hybrid", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_191029.jpg" },
+    { name: "Disposable 2G Pen - Wonka - Blue Raspberry Ice", price: "40.00", type: "Hybrid", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_191010.jpg" },
+    { name: "Disposable 2G Pen - Wonka - Strawberry Banana", price: "40.00", type: "Hybrid", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_190952.jpg" },
+    { name: "Disposable 2G Pen - Wonka - Pepsi", price: "40.00", type: "Indica", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_190934.jpg" },
+    { name: "Disposable 2G Pen - Wonka - Fire Cracker", price: "40.00", type: "Indica", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_190917.jpg" },
+    { name: "Disposable 2G Pen - Wonka - Banana Split", price: "40.00", type: "Indica", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_190843.jpg" },
+    { name: "Disposable 2G Pen - Wonka - Sour Kiwi", price: "40.00", type: "Indica", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_190824.jpg" },
+    { name: "Disposable 2G Pen - Wonka - Runts", price: "40.00", type: "Indica", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_190809.jpg" },
+    { name: "Disposable 2G Pen - Wonka - Sour Cherry Blaster", price: "40.00", type: "Indica", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_190756.jpg" },
+    { name: "Disposable 2G Pen - Wonka - Strawberry Splash", price: "40.00", type: "Indica", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_190736.jpg" },
+    { name: "Disposable 2G Pen - Wonka - Root Beer", price: "40.00", type: "Indica", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_190711.jpg" },
+    { name: "Disposable 2G Pen - Wonka - Pina Colada", price: "40.00", type: "Indica", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_190654.jpg" },
+    { name: "Disposable 2G Pen - Wonka - Gobstopper", price: "40.00", type: "Indica", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_190638.jpg" },
+    { name: "Disposable 2G Pen - Wonka - Spearmint", price: "40.00", type: "Indica", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_190616.jpg" },
+    { name: "Disposable 2G Pen - Wonka - Airhead", price: "40.00", type: "Indica", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_190559.jpg" },
+    { name: "Disposable 2G Pen - Wonka - Grape Gushers", price: "40.00", type: "Indica", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_190543.jpg" },
+    { name: "Disposable 2G Pen - Wonka - Dunkaroos", price: "40.00", type: "Indica", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_190527.jpg" },
+    { name: "Disposable 2G Pen - Wonka - SweetTarts", price: "40.00", type: "Indica", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_190508.jpg" },
+    { name: "Disposable 2G Pen - Wonka - Coffee Crisp", price: "40.00", type: "Indica", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_190453.jpg" },
+    { name: "Disposable 2G Pen - Wonka - Hubba Bubba", price: "40.00", type: "Indica", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_190438.jpg" },
+    { name: "Disposable 2G Pen - Wonka - Gummy Bear", price: "40.00", type: "Indica", imageUrl: "https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_190424.jpg" }
+];
+        let cart = [];
+
+        // --- JavaScript to render products and handle filtering ---
+        function renderProducts(productsToRender) {
+            const productGrid = document.getElementById('product-grid');
+            productGrid.innerHTML = '';
+            
+            productsToRender.forEach(product => {
+                const productCard = document.createElement('div');
+                productCard.className = 'product-card rounded-xl overflow-hidden shadow-xl hover:shadow-2xl transition-all duration-300 cursor-pointer';
+                
+                productCard.innerHTML = `
+                    <div class="relative w-full h-64 overflow-hidden">
+                        <img src="${product.imageUrl}" alt="${product.name}" class="w-full h-full object-cover transform scale-100 hover:scale-110 transition-transform duration-300">
+                    </div>
+                    <div class="p-4 text-center">
+                        <h3 class="text-xl font-bold text-[#E6C29F] mb-2">${product.name}</h3>
+                        <p class="text-2xl font-extrabold text-[#A0522D] mb-4">$${product.price}</p>
+                        <button class="add-to-cart-btn bg-[#E6C29F] text-gray-900 font-bold py-2 px-6 rounded-full shadow-lg hover:bg-white transform hover:-translate-y-1 transition-all duration-300">
+                            Add to Cart
+                        </button>
+                    </div>
+                `;
+                
+                const addButton = productCard.querySelector('.add-to-cart-btn');
+                addButton.addEventListener('click', () => {
+                    addToCart(product);
+                });
+
+                productGrid.appendChild(productCard);
+            });
+        }
+
+        function addToCart(product) {
+            cart.push(product);
+            console.log("Current cart:", cart);
+            showCartNotification(product);
+        }
+
+        function showCartNotification(product) {
+            const notification = document.getElementById('cart-notification');
+            const itemImage = document.getElementById('cart-item-image');
+            const itemName = document.getElementById('cart-item-name');
+
+            itemImage.src = product.imageUrl;
+            itemImage.alt = product.name;
+            itemName.textContent = product.name;
+
+            notification.classList.remove('hidden');
+            notification.classList.add('animate-slide-in-right');
+
+            setTimeout(() => {
+                notification.classList.remove('animate-slide-in-right');
+                notification.classList.add('hidden');
+            }, 3000);
+        }
+
+        function filterProducts(category) {
+            let filteredProducts;
+            if (category === 'All') {
+                filteredProducts = products;
+            } else {
+                filteredProducts = products.filter(product => product.type === category);
+            }
+            renderProducts(filteredProducts);
+        }
+
+        // --- Live Background Animation Script (Shooting Stars) ---
+        const canvas = document.getElementById('shootingStarsCanvas');
+        const ctx = canvas.getContext('2d');
+        let width, height;
+
+        function resizeCanvas() {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+        }
+        resizeCanvas();
+        window.addEventListener('resize', resizeCanvas);
+
+        const stars = [];
+        const numberOfStars = 50;
+        const starColors = ['#A0522D', '#E6C29F'];
+
+        function createStars() {
+            for (let i = 0; i < numberOfStars; i++) {
+                stars.push({
+                    x: Math.random() * width,
+                    y: Math.random() * height,
+                    size: Math.random() * 2 + 1,
+                    speed: Math.random() * 2 + 1,
+                    color: starColors[Math.floor(Math.random() * starColors.length)],
+                    trailLength: Math.random() * 50 + 20
+                });
+            }
+        }
+
+        function drawStars() {
+            ctx.clearRect(0, 0, width, height);
+
+            stars.forEach(star => {
+                star.x += star.speed;
+                star.y += star.speed;
+
+                if (star.x > width || star.y > height) {
+                    star.x = -star.trailLength;
+                    star.y = Math.random() * height;
+                }
+
+                const gradient = ctx.createLinearGradient(star.x, star.y, star.x - star.trailLength, star.y - star.trailLength);
+                gradient.addColorStop(0, star.color);
+                gradient.addColorStop(1, 'rgba(0,0,0,0)');
+
+                ctx.beginPath();
+                ctx.moveTo(star.x, star.y);
+                ctx.lineTo(star.x - star.trailLength, star.y - star.trailLength);
+                ctx.strokeStyle = gradient;
+                ctx.lineWidth = star.size;
+                ctx.stroke();
+            });
+        }
+
+        function animateStars() {
+            drawStars();
+            requestAnimationFrame(animateStars);
+        }
+
+        // Initial render of products
+        document.addEventListener('DOMContentLoaded', () => {
+             renderProducts(products);
+             createStars();
+             animateStars();
+        });
+    </script>
+</body>
+</html>

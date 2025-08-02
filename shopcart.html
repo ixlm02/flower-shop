@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Your Shopping Cart</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+    body {
+        font-family: 'Inter', sans-serif;
+        background-color: transparent;
+        position: relative;
+        z-index: 1;
+    }
+    .editable-paragraph {
+        padding: 0.5rem;
+        border-radius: 0.5rem;
+        transition: background-color 0.2s;
+    }
+    .editable-paragraph:hover {
+        background-color: rgba(255, 255, 255, 0.1);
+    }
+    .editable-paragraph:focus {
+        outline: 2px solid #63B3ED;
+        background-color: #fff;
+    }
+    /* Additional styles for the main page content */
+    .header-bg {
+        background-color: rgba(18, 18, 18, 0.7);
+        backdrop-filter: blur(10px);
+    }
+    .card-bg {
+        background-color: rgba(18, 18, 18, 0.5);
+        backdrop-filter: blur(5px);
+    }
+    .primary-color {
+        color: #A0522D;
+    }
+    .secondary-color {
+        color: #E6C29F;
+    }
+    /* Styles for the live background canvas */
+    #liveBackgroundCanvas {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        z-index: -1;
+        display: block;
+    }
+    /* Styles for notification */
+    #addToCartNotification {
+        position: fixed;
+        bottom: 2rem;
+        right: 2rem;
+        background-color: #A0522D;
+        color: white;
+        padding: 1rem 1.5rem;
+        border-radius: 9999px; /* Tailwind's rounded-full */
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        transform: translateY(100px);
+        opacity: 0;
+        transition: transform 0.5s ease-out, opacity 0.5s ease-out;
+        z-index: 1000;
+    }
+    #addToCartNotification.show {
+        transform: translateY(0);
+        opacity: 1;
+    }
+</style>
+</head>
+<body class="bg-[#121212] text-[#E6C29F] overflow-x-hidden min-h-screen flex flex-col">
+
+    <!-- Live Background Canvas -->
+    <canvas id="liveBackgroundCanvas"></canvas>
+
+    <!-- Main Content Wrapper -->
+    <div id="main-content" class="relative z-10 flex flex-col min-h-screen">
+        
+        <!-- Header & Navigation -->
+        <header class="bg-gray-900 bg-opacity-70 backdrop-blur-md p-4 shadow-lg fixed top-0 w-full z-20">
+            <div class="container mx-auto flex items-center justify-between">
+                <!-- Logo and Title container -->
+                <div class="flex items-center space-x-4">
+                    <!-- Rectangular logo with rounded corners -->
+                    <div class="rounded-xl overflow-hidden">
+                        <img src="logo.png" alt="Family Flower Shop Logo" class="h-10 w-20 object-contain" onerror="this.onerror=null;this.src='https://placehold.co/80x40/A0522D/FFFFFF?text=Logo';">
+                    </div>
+                    <h1 class="text-xl sm:text-2xl md:text-3xl font-bold text-[#A0522D]">Family 'Flower' Shop</h1>
+                </div>
+
+                <!-- Desktop Navigation Links -->
+                <nav class="hidden lg:block">
+                    <ul class="flex space-x-8">
+                        <li><a href="index.html" class="text-white hover:text-[#E6C29F] transition-colors duration-300">Home</a></li>
+                        <li><a href="shop.html" class="text-white hover:text-[#E6C29F] transition-colors duration-300">Shop</a></li>
+                        <li><a href="contact_us.html" class="text-white hover:text-[#E6C29F] transition-colors duration-300">Contact Us</a></li>
+                        <li><a href="about_us.html" class="text-white hover:text-[#E6C29F] transition-colors duration-300">About Us</a></li>
+                        <li><a href="shopcart.html" class="text-[#E6C29F] font-bold">Cart (<span id="cart-count">0</span>)</a></li>
+                    </ul>
+                </nav>
+
+                <!-- Hamburger Menu Button for Mobile -->
+                <button id="menu-button" class="lg:hidden text-white focus:outline-none">
+                    <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16m-7 6h7"></path>
+                    </svg>
+                </button>
+            </div>
+            
+            <!-- Mobile Menu -->
+            <nav id="mobile-menu" class="lg:hidden mt-4 hidden">
+                <ul class="flex flex-col space-y-4 text-center">
+                    <li><a href="index.html" class="block text-white hover:text-[#E6C29F] transition-colors duration-300">Home</a></li>
+                    <li><a href="shop.html" class="block text-white hover:text-[#E6C29F] transition-colors duration-300">Shop</a></li>
+                    <li><a href="contact_us.html" class="block text-white hover:text-[#E6C29F] transition-colors duration-300">Contact Us</a></li>
+                    <li><a href="about_us.html" class="block text-white hover:text-[#E6C29F] transition-colors duration-300">About Us</a></li>
+                    <li><a href="shopcart.html" class="block text-[#E6C29F] font-bold">Cart (<span id="cart-count-mobile">0</span>)</a></li>
+                </ul>
+            </nav>
+        </header>
+
+        <!-- Main Content Section - Shopping Cart -->
+        <main class="flex-grow pt-24 pb-12 px-4">
+            <div class="container mx-auto">
+                <div class="text-center mb-8">
+                    <h2 class="text-5xl font-extrabold text-[#E6C29F]">Your Shopping Cart</h2>
+                </div>
+
+                <div id="cart-container" class="card-bg rounded-2xl shadow-xl p-8 max-w-4xl mx-auto">
+                    <!-- Cart items will be dynamically inserted here -->
+                    <div id="cart-items" class="space-y-4">
+                        <p class="text-center text-gray-400">Your cart is empty.</p>
+                    </div>
+
+                    <div id="cart-summary" class="mt-8 pt-4 border-t border-gray-600">
+                        <div class="flex justify-between items-center text-xl font-bold">
+                            <span>Subtotal:</span>
+                            <span id="subtotal-amount">$0.00</span>
+                        </div>
+                        <div class="flex justify-between items-center text-2xl font-bold mt-2 primary-color">
+                            <span>Total:</span>
+                            <span id="total-amount">$0.00</span>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-col sm:flex-row justify-end items-center space-y-4 sm:space-y-0 sm:space-x-4 mt-8">
+                        <button id="clear-cart-btn" class="bg-red-700 text-white font-bold py-3 px-8 rounded-full shadow-lg hover:bg-red-800 transition-all duration-300 w-full sm:w-auto">
+                            Clear Cart
+                        </button>
+                        <button id="checkout-btn" class="bg-[#A0522D] text-white font-bold py-3 px-8 rounded-full shadow-lg hover:bg-[#C2794D] transition-all duration-300 w-full sm:w-auto">
+                            Proceed to Checkout
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- Footer Section -->
+        <footer class="header-bg p-6 text-center text-[#E6C29F] mt-auto">
+            <p>© 2024 Family 'Flower' Shop. All rights reserved.</p>
+            <p class="text-xs mt-2">DISCLAIMER: USE PRODUCTS RESPONSIBLY</p>
+        </footer>
+    </div>
+    
+    <!-- Notification for adding to cart -->
+    <div id="addToCartNotification" class="fixed bottom-8 right-8 bg-[#A0522D] text-white py-3 px-6 rounded-full shadow-lg opacity-0 transform translate-y-full transition-all duration-500">
+        <span id="notification-product-name">Item</span> added to cart!
+    </div>
+
+    <div id="clearCartNotification" class="fixed bottom-8 right-8 bg-red-700 text-white py-3 px-6 rounded-full shadow-lg opacity-0 transform translate-y-full transition-all duration-500">
+        Cart cleared!
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // --- Live Background Animation Logic (Radial Gradients) ---
+            const canvas = document.getElementById('liveBackgroundCanvas');
+            const ctx = canvas.getContext('2d');
+            let width, height;
+            let time = 0;
+
+            function resizeCanvas() {
+                width = window.innerWidth;
+                height = window.innerHeight;
+                canvas.width = width;
+                canvas.height = height;
+            }
+
+            function animateBackground() {
+                ctx.clearRect(0, 0, width, height);
+                time++;
+
+                const color1 = '#A0522D';
+                const color2 = '#4A2A1A';
+
+                const centerX = width / 2 + Math.sin(time * 0.0005) * (width * 0.2);
+                const centerY = height / 2 + Math.cos(time * 0.0007) * (height * 0.2);
+                const radius1 = Math.min(width, height) * 0.2 + Math.sin(time * 0.0003) * 30;
+                const radius2 = Math.min(width, height) * 0.4 + Math.cos(time * 0.0004) * 50;
+
+                const gradient = ctx.createRadialGradient(centerX, centerY, radius1, centerX, centerY, radius2);
+                gradient.addColorStop(0, color1);
+                gradient.addColorStop(0.7, color2);
+                gradient.addColorStop(1, 'rgba(0,0,0,0)');
+
+                ctx.fillStyle = gradient;
+                ctx.fillRect(0, 0, width, height);
+
+                const centerX2 = width / 2 + Math.cos(time * 0.0006) * (width * 0.3);
+                const centerY2 = height / 2 + Math.sin(time * 0.0008) * (height * 0.3);
+                const radius1_2 = Math.min(width, height) * 0.3 + Math.cos(time * 0.0004) * 40;
+                const radius2_2 = Math.min(width, height) * 0.5 + Math.sin(time * 0.0005) * 60;
+
+                const gradient2 = ctx.createRadialGradient(centerX2, centerY2, radius1_2, centerX2, centerY2, radius2_2);
+                gradient2.addColorStop(0, color2);
+                gradient2.addColorStop(0.7, color1);
+                gradient2.addColorStop(1, 'rgba(0,0,0,0)');
+
+                ctx.globalAlpha = 0.6;
+                ctx.fillStyle = gradient2;
+                ctx.fillRect(0, 0, width, height);
+                ctx.globalAlpha = 1;
+
+                requestAnimationFrame(animateBackground);
+            }
+
+            resizeCanvas();
+            window.addEventListener('resize', resizeCanvas);
+            animateBackground();
+
+            // --- Cart Functionality ---
+            const cartItemsContainer = document.getElementById('cart-items');
+            const subtotalAmountSpan = document.getElementById('subtotal-amount');
+            const totalAmountSpan = document.getElementById('total-amount');
+            const cartCountSpan = document.getElementById('cart-count');
+            const mobileCartCountSpan = document.getElementById('cart-count-mobile');
+            const clearCartBtn = document.getElementById('clear-cart-btn');
+            const checkoutBtn = document.getElementById('checkout-btn');
+            const clearCartNotification = document.getElementById('clearCartNotification');
+
+            // Function to save the cart to localStorage
+            function saveCart(cart) {
+                localStorage.setItem('shoppingCart', JSON.stringify(cart));
+                updateCartCountFromStorage();
+            }
+
+            // Function to get the cart from localStorage
+            function getCart() {
+                return JSON.parse(localStorage.getItem('shoppingCart')) || [];
+            }
+
+            // Function to update the cart count in the header
+            function updateCartCountFromStorage() {
+                const cart = getCart();
+                const totalItems = cart.reduce((sum, item) => sum + item.quantity, 0);
+                cartCountSpan.textContent = totalItems;
+                mobileCartCountSpan.textContent = totalItems;
+            }
+
+            // Function to render cart items
+            function renderCartItems() {
+                const cart = getCart();
+                cartItemsContainer.innerHTML = ''; // Clear previous items
+                let subtotal = 0;
+
+                if (cart.length === 0) {
+                    cartItemsContainer.innerHTML = '<p class="text-center text-gray-400">Your cart is empty.</p>';
+                    subtotalAmountSpan.textContent = '$0.00';
+                    totalAmountSpan.textContent = '$0.00';
+                    checkoutBtn.disabled = true; // Disable checkout button if cart is empty
+                    checkoutBtn.classList.add('opacity-50', 'cursor-not-allowed');
+                    return;
+                }
+
+                checkoutBtn.disabled = false; // Enable checkout button
+                checkoutBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+
+                cart.forEach(item => {
+                    const itemTotal = item.price * item.quantity;
+                    subtotal += itemTotal;
+
+                    const itemElement = document.createElement('div');
+                    itemElement.className = 'flex justify-between items-center border-b border-gray-600 pb-2';
+                    itemElement.innerHTML = `
+                        <div class="flex items-center space-x-4">
+                            <img src="${item.image}" alt="${item.name}" class="h-16 w-16 object-cover rounded-lg">
+                            <div>
+                                <h4 class="text-lg font-bold">${item.name}</h4>
+                                <p class="text-sm text-gray-400">Price: $${item.price.toFixed(2)}</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center space-x-4">
+                            <div class="flex items-center">
+                                <button class="bg-[#4A2A1A] text-white p-2 rounded-l-lg hover:bg-gray-700 transition-colors duration-200 decrease-quantity" data-id="${item.id}">-</button>
+                                <span class="px-4 py-2 bg-gray-800">${item.quantity}</span>
+                                <button class="bg-[#4A2A1A] text-white p-2 rounded-r-lg hover:bg-gray-700 transition-colors duration-200 increase-quantity" data-id="${item.id}">+</button>
+                            </div>
+                            <span class="text-lg font-bold w-20 text-right">$${itemTotal.toFixed(2)}</span>
+                            <button class="text-red-500 hover:text-red-700 transition-colors duration-200 remove-item" data-id="${item.id}">
+                                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                                </svg>
+                            </button>
+                        </div>
+                    `;
+                    cartItemsContainer.appendChild(itemElement);
+                });
+
+                subtotalAmountSpan.textContent = `$${subtotal.toFixed(2)}`;
+                totalAmountSpan.textContent = `$${subtotal.toFixed(2)}`;
+            }
+
+            // Function to handle quantity change
+            function handleQuantityChange(id, change) {
+                let cart = getCart();
+                const item = cart.find(i => i.id === id);
+
+                if (item) {
+                    item.quantity += change;
+                    if (item.quantity <= 0) {
+                        // Remove item if quantity is zero or less
+                        cart = cart.filter(i => i.id !== id);
+                    }
+                    saveCart(cart);
+                    renderCartItems();
+                }
+            }
+
+            // Event listener for quantity buttons and remove button
+            cartItemsContainer.addEventListener('click', (event) => {
+                const target = event.target.closest('button');
+                if (!target) return;
+
+                const id = target.dataset.id;
+                if (target.classList.contains('increase-quantity')) {
+                    handleQuantityChange(id, 1);
+                } else if (target.classList.contains('decrease-quantity')) {
+                    handleQuantityChange(id, -1);
+                } else if (target.classList.contains('remove-item')) {
+                    // Remove item completely
+                    let cart = getCart();
+                    cart = cart.filter(i => i.id !== id);
+                    saveCart(cart);
+                    renderCartItems();
+                }
+            });
+
+            // Event listener for the "Clear Cart" button
+            clearCartBtn.addEventListener('click', () => {
+                localStorage.removeItem('shoppingCart');
+                renderCartItems();
+                updateCartCountFromStorage();
+                showNotification(clearCartNotification);
+            });
+
+            // Function to show a notification
+            function showNotification(notificationElement) {
+                notificationElement.classList.add('show');
+                setTimeout(() => {
+                    notificationElement.classList.remove('show');
+                }, 3000);
+            }
+
+            // --- Mobile Menu Toggle Logic ---
+            const menuButton = document.getElementById('menu-button');
+            const mobileMenu = document.getElementById('mobile-menu');
+            menuButton.addEventListener('click', () => {
+                mobileMenu.classList.toggle('hidden');
+            });
+
+            // --- **MODIFIED LOGIC** for the "Proceed to Checkout" button ---
+            checkoutBtn.addEventListener('click', () => {
+                const cart = getCart();
+                if (cart.length > 0) {
+                    // If the cart is not empty, redirect to the checkout page.
+                    // The cart data is already stored in localStorage,
+                    // so the checkout page can access it directly.
+                    window.location.href = 'checkout.html';
+                } else {
+                    // If the cart is empty, show a modal.
+                    const emptyCartModal = document.createElement('div');
+                    emptyCartModal.className = 'fixed inset-0 bg-gray-900 bg-opacity-75 flex items-center justify-center z-50';
+                    emptyCartModal.innerHTML = `
+                        <div class="bg-gray-800 text-white p-8 rounded-lg shadow-xl text-center">
+                            <h3 class="text-2xl font-bold mb-4 text-[#E6C29F]">Cart is Empty</h3>
+                            <p>Please add items to your cart before checking out.</p>
+                            <button id="closeEmptyCartModal" class="mt-6 bg-[#A0522D] hover:bg-[#C2794D] text-white font-bold py-2 px-6 rounded-full transition-all duration-300">
+                                Close
+                            </button>
+                        </div>
+                    `;
+                    document.body.appendChild(emptyCartModal);
+
+                    document.getElementById('closeEmptyCartModal').addEventListener('click', () => {
+                        document.body.removeChild(emptyCartModal);
+                    });
+                }
+            });
+
+            // Initial render of cart items and update cart count when the page loads
+            renderCartItems();
+            updateCartCountFromStorage();
+
+            // Listen for changes in localStorage from other tabs
+            window.addEventListener('storage', (event) => {
+                if (event.key === 'shoppingCart') {
+                    renderCartItems();
+                    updateCartCountFromStorage();
+                }
+            });
+        });
+    </script>
+</body>
+</html>

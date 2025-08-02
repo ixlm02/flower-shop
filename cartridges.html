@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cartridges - Family 'Flower' Shop</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: transparent;
+            position: relative;
+            z-index: 1;
+        }
+        .editable-paragraph {
+            padding: 0.5rem;
+            border-radius: 0.5rem;
+            transition: background-color 0.2s;
+        }
+        .editable-paragraph:hover {
+            background-color: rgba(255, 255, 255, 0.1);
+        }
+        .editable-paragraph:focus {
+            outline: 2px solid #63B3ED;
+            background-color: #fff;
+        }
+        .live-background-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -2;
+            pointer-events: none;
+        }
+        .product-card {
+            background-color: rgba(30, 41, 59, 0.8);
+            border: 2px solid rgba(160, 82, 45, 0.4);
+            transition: transform 0.3s ease-in-out, box-shadow 0.3s ease-in-out;
+            transform: scale(1);
+            border-radius: 0.75rem;
+        }
+        .product-card:hover {
+            transform: scale(1.05);
+            box-shadow: 0 10px 20px rgba(160, 82, 45, 0.5);
+        }
+        @keyframes slideInRight {
+            from {
+                transform: translateX(100%);
+            }
+            to {
+                transform: translateX(0);
+            }
+        }
+        .animate-slide-in-right {
+            animation: slideInRight 0.5s ease-out forwards;
+        }
+        .header-bg {
+            background-color: rgba(18, 18, 18, 0.7);
+            backdrop-filter: blur(10px);
+        }
+        .input-dark {
+            background-color: rgba(18, 18, 18, 0.5);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: #E6C29F;
+        }
+        /* Add to Cart Notification Styles */
+        .add-to-cart-notification {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background-color: #A0522D;
+            color: white;
+            padding: 15px 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+            opacity: 0;
+            transform: translateY(20px);
+            transition: opacity 0.3s ease-out, transform 0.3s ease-out;
+            z-index: 1000;
+        }
+        .add-to-cart-notification.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        /* Filter button styling */
+        .filter-btn {
+            background-color: rgba(160, 82, 45, 0.5);
+            border: 1px solid rgba(160, 82, 45, 0.8);
+            color: white;
+            padding: 8px 16px;
+            border-radius: 9999px; /* Tailwind's rounded-full */
+            transition: all 0.3s ease-in-out;
+        }
+        .filter-btn:hover {
+            background-color: rgba(194, 121, 77, 0.8);
+        }
+        .filter-btn.active {
+            background-color: #A0522D;
+            border-color: #E6C29F;
+        }
+    </style>
+</head>
+<body class="bg-[#121212] text-white overflow-x-hidden">
+
+    <!-- Shooting Stars Background Animation -->
+    <canvas id="shootingStarsCanvas" class="live-background-canvas"></canvas>
+
+    <div class="relative z-10 flex flex-col min-h-screen">
+        <!-- Header & Navigation -->
+        <header class="bg-gray-900 bg-opacity-70 backdrop-blur-md p-4 shadow-lg fixed top-0 w-full z-20">
+            <div class="container mx-auto flex items-center space-x-8">
+                <!-- Rectangular logo with rounded corners -->
+                <div class="rounded-xl overflow-hidden">
+                    <img src="logo.png" alt="Family Flower Shop Logo" class="h-10 w-20 object-contain" onerror="this.onerror=null;this.src='https://placehold.co/80x40/5A67D8/FFFFFF?text=Logo';">
+                </div>
+                <h1 class="text-xl sm:text-2xl md:text-3xl font-bold text-[#A0522D]">Family 'Flower' Shop</h1>
+                <nav class="hidden lg:block ml-auto">
+                    <ul class="flex space-x-8">
+                        <li><a href="index.html" class="text-white hover:text-[#E6C29F] transition-colors duration-300">Home</a></li>
+                        <li><a href="shop.html" class="text-[#E6C29F] font-bold">Shop</a></li>
+                        <li><a href="contact_us.html" class="text-white hover:text-[#E6C29F] transition-colors duration-300">Contact Us</a></li>
+                        <li><a href="about_us.html" class="text-white hover:text-[#E6C29F] transition-colors duration-300">About Us</a></li>
+                        <li><a href="shopcart.html" class="text-white hover:text-[#E6C29F] transition-colors duration-300">Cart (<span id="cart-count">0</span>)</a></li>
+                    </ul>
+                </nav>
+                <button id="menu-button" class="lg:hidden text-white focus:outline-none ml-auto">
+                    <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16m-7 6h7"></path>
+                    </svg>
+                </button>
+            </div>
+            <nav id="mobile-menu" class="lg:hidden mt-4 hidden">
+                <ul class="flex flex-col space-y-4 text-center">
+                    <li><a href="index.html" class="block text-white hover:text-[#E6C29F] transition-colors duration-300">Home</a></li>
+                    <li><a href="shop.html" class="block text-[#E6C29F] font-bold">Shop</a></li>
+                    <li><a href="contact_us.html" class="block text-white hover:text-[#E6C29F] transition-colors duration-300">Contact Us</a></li>
+                    <li><a href="about_us.html" class="block text-white hover:text-[#E6C29F] transition-colors duration-300">About Us</a></li>
+                    <li><a href="shopcart.html" class="block text-white hover:text-[#E6C29F] transition-colors duration-300">Cart (<span id="cart-count-mobile">0</span>)</a></li>
+                </ul>
+            </nav>
+        </header>
+        
+        <section class="flex-grow pt-24 pb-12 px-4">
+            <div class="container mx-auto">
+                <!-- Title and Description Section -->
+                <div class="text-center mb-8">
+                    <h2 class="text-4xl font-extrabold text-[#E6C29F] mb-4">CARTRIDGES</h2>
+                </div>
+                
+                <!-- Filter Buttons -->
+                <div class="flex flex-wrap justify-center gap-4 mb-8">
+                    <button class="filter-btn active" data-filter="all">All</button>
+                    <button class="filter-btn" data-filter="sativa">Sativa</button>
+                    <button class="filter-btn" data-filter="indica">Indica</button>
+                    <button class="filter-btn" data-filter="hybrid">Hybrid</button>
+                </div>
+
+                <!-- Product Grid -->
+                <div id="product-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8">
+                    
+                    <!-- Product Card 1 -->
+                    <div class="product-card rounded-xl shadow-lg p-6 flex flex-col items-center text-center group" data-type="combo">
+                        <div class="relative w-full h-48 overflow-hidden rounded-lg mb-4">
+                            <img src="https://familyflowershop.ca/wp-content/uploads/2024/09/IMG_0473.jpg" alt="Battery & Icarus Cart COMBO $30.00" class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110">
+                        </div>
+                        <h3 class="text-xl font-bold text-[#E6C29F] mb-2">Battery & Icarus Cart COMBO $30.00</h3>
+                        <p class="text-gray-300 mb-4">$30.00</p>
+                        <button class="add-to-cart-btn w-full bg-[#A0522D] text-white font-bold py-2 px-6 rounded-full shadow-lg hover:bg-[#C2794D] transform hover:-translate-y-1 transition-all duration-300" data-product-id="BatteryIcarusCartCOMBO3000" data-product-name="Battery & Icarus Cart COMBO $30.00" data-product-price="30.00">Add to Cart</button>
+                    </div>
+
+                    <!-- Product Card 2 -->
+                    <div class="product-card rounded-xl shadow-lg p-6 flex flex-col items-center text-center group" data-type="sativa">
+                        <div class="relative w-full h-48 overflow-hidden rounded-lg mb-4">
+                            <img src="https://familyflowershop.ca/wp-content/uploads/2025/02/Photoroom_20250227_163058.jpg" alt="Wonka Carts - Pineapple Express - Sativa" class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110">
+                        </div>
+                        <h3 class="text-xl font-bold text-[#E6C29F] mb-2">Wonka Carts - Pineapple Express - Sativa</h3>
+                        <p class="text-gray-300 mb-4">$20.00</p>
+                        <button class="add-to-cart-btn w-full bg-[#A0522D] text-white font-bold py-2 px-6 rounded-full shadow-lg hover:bg-[#C2794D] transform hover:-translate-y-1 transition-all duration-300" data-product-id="WonkaCartsPineappleExpressSativa" data-product-name="Wonka Carts - Pineapple Express - Sativa" data-product-price="20.00">Add to Cart</button>
+                    </div>
+
+                    <!-- Product Card 3 -->
+                    <div class="product-card rounded-xl shadow-lg p-6 flex flex-col items-center text-center group" data-type="sativa">
+                        <div class="relative w-full h-48 overflow-hidden rounded-lg mb-4">
+                            <img src="https://familyflowershop.ca/wp-content/uploads/2025/02/Photoroom_20250227_163125.jpg" alt="Wonka Carts - Haribo Berries - Sativa" class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110">
+                        </div>
+                        <h3 class="text-xl font-bold text-[#E6C29F] mb-2">Wonka Carts - Haribo Berries - Sativa</h3>
+                        <p class="text-gray-300 mb-4">$20.00</p>
+                        <button class="add-to-cart-btn w-full bg-[#A0522D] text-white font-bold py-2 px-6 rounded-full shadow-lg hover:bg-[#C2794D] transform hover:-translate-y-1 transition-all duration-300" data-product-id="WonkaCartsHariboBerriesSativa" data-product-name="Wonka Carts - Haribo Berries - Sativa" data-product-price="20.00">Add to Cart</button>
+                    </div>
+
+                    <!-- Product Card 4 -->
+                    <div class="product-card rounded-xl shadow-lg p-6 flex flex-col items-center text-center group" data-type="sativa">
+                        <div class="relative w-full h-48 overflow-hidden rounded-lg mb-4">
+                            <img src="https://familyflowershop.ca/wp-content/uploads/2025/02/Photoroom_20250227_163151.jpg" alt="Wonka Carts - Starburst All Pink - Sativa" class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110">
+                        </div>
+                        <h3 class="text-xl font-bold text-[#E6C29F] mb-2">Wonka Carts - Starburst All Pink - Sativa</h3>
+                        <p class="text-gray-300 mb-4">$20.00</p>
+                        <button class="add-to-cart-btn w-full bg-[#A0522D] text-white font-bold py-2 px-6 rounded-full shadow-lg hover:bg-[#C2794D] transform hover:-translate-y-1 transition-all duration-300" data-product-id="WonkaCartsStarburstAllPinkSativa" data-product-name="Wonka Carts - Starburst All Pink - Sativa" data-product-price="20.00">Add to Cart</button>
+                    </div>
+
+                    <!-- Product Card 5 -->
+                    <div class="product-card rounded-xl shadow-lg p-6 flex flex-col items-center text-center group" data-type="sativa">
+                        <div class="relative w-full h-48 overflow-hidden rounded-lg mb-4">
+                            <img src="https://familyflowershop.ca/wp-content/uploads/2025/04/Photoroom_20250414_202625.jpg" alt="Vapelicious - Cart - Berry Blizzard - Sativa" class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110">
+                        </div>
+                        <h3 class="text-xl font-bold text-[#E6C29F] mb-2">Vapelicious - Cart - Berry Blizzard - Sativa</h3>
+                        <p class="text-gray-300 mb-4">$20.00</p>
+                        <button class="add-to-cart-btn w-full bg-[#A0522D] text-white font-bold py-2 px-6 rounded-full shadow-lg hover:bg-[#C2794D] transform hover:-translate-y-1 transition-all duration-300" data-product-id="VapeliciousCartBerryBlizzardSativa" data-product-name="Vapelicious - Cart - Berry Blizzard - Sativa" data-product-price="20.00">Add to Cart</button>
+                    </div>
+                    
+                    <!-- Product Card 6 -->
+                    <div class="product-card rounded-xl shadow-lg p-6 flex flex-col items-center text-center group" data-type="indica">
+                        <div class="relative w-full h-48 overflow-hidden rounded-lg mb-4">
+                            <img src="https://familyflowershop.ca/wp-content/uploads/2025/04/Photoroom_20250414_202900.jpg" alt="Vapelicious - Cart - Bubble Yum - Indica" class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110">
+                        </div>
+                        <h3 class="text-xl font-bold text-[#E6C29F] mb-2">Vapelicious - Cart - Bubble Yum - Indica</h3>
+                        <p class="text-gray-300 mb-4">$20.00</p>
+                        <button class="add-to-cart-btn w-full bg-[#A0522D] text-white font-bold py-2 px-6 rounded-full shadow-lg hover:bg-[#C2794D] transform hover:-translate-y-1 transition-all duration-300" data-product-id="VapeliciousCartBubbleYumIndica" data-product-name="Vapelicious - Cart - Bubble Yum - Indica" data-product-price="20.00">Add to Cart</button>
+                    </div>
+
+                    <!-- Product Card 7 -->
+                    <div class="product-card rounded-xl shadow-lg p-6 flex flex-col items-center text-center group" data-type="hybrid">
+                        <div class="relative w-full h-48 overflow-hidden rounded-lg mb-4">
+                            <img src="https://familyflowershop.ca/wp-content/uploads/2025/05/Photoroom_20250523_102650.jpg" alt="THC 4EVER Cartridge - Gelato - Hybrid" class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110">
+                        </div>
+                        <h3 class="text-xl font-bold text-[#E6C29F] mb-2">THC 4EVER Cartridge - Gelato - Hybrid</h3>
+                        <p class="text-gray-300 mb-4">$20.00</p>
+                        <button class="add-to-cart-btn w-full bg-[#A0522D] text-white font-bold py-2 px-6 rounded-full shadow-lg hover:bg-[#C2794D] transform hover:-translate-y-1 transition-all duration-300" data-product-id="THC4EVERCartridgeGelatoHybrid" data-product-name="THC 4EVER Cartridge - Gelato - Hybrid" data-product-price="20.00">Add to Cart</button>
+                    </div>
+
+                    <!-- Product Card 8 -->
+                    <div class="product-card rounded-xl shadow-lg p-6 flex flex-col items-center text-center group" data-type="sativa">
+                        <div class="relative w-full h-48 overflow-hidden rounded-lg mb-4">
+                            <img src="https://familyflowershop.ca/wp-content/uploads/2025/05/Photoroom_20250523_103043.jpg" alt="THC 4EVER Cartridge - Sour Diesel - Sativa" class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110">
+                        </div>
+                        <h3 class="text-xl font-bold text-[#E6C29F] mb-2">THC 4EVER Cartridge - Sour Diesel - Sativa</h3>
+                        <p class="text-gray-300 mb-4">$20.00</p>
+                        <button class="add-to-cart-btn w-full bg-[#A0522D] text-white font-bold py-2 px-6 rounded-full shadow-lg hover:bg-[#C2794D] transform hover:-translate-y-1 transition-all duration-300" data-product-id="THC4EVERCartridgeSourDieselSativa" data-product-name="THC 4EVER Cartridge - Sour Diesel - Sativa" data-product-price="20.00">Add to Cart</button>
+                    </div>
+
+                    <!-- Product Card 9 -->
+                    <div class="product-card rounded-xl shadow-lg p-6 flex flex-col items-center text-center group" data-type="indica">
+                        <div class="relative w-full h-48 overflow-hidden rounded-lg mb-4">
+                            <img src="https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_153228.jpg" alt="510 Cartridge - FCK'D UP - Purple Gushers - Indica" class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110">
+                        </div>
+                        <h3 class="text-xl font-bold text-[#E6C29F] mb-2">510 Cartridge - FCK'D UP - Purple Gushers - Indica</h3>
+                        <p class="text-gray-300 mb-4">$20.00</p>
+                        <button class="add-to-cart-btn w-full bg-[#A0522D] text-white font-bold py-2 px-6 rounded-full shadow-lg hover:bg-[#C2794D] transform hover:-translate-y-1 transition-all duration-300" data-product-id="510CartridgeFCKDPurpleGushersIndica" data-product-name="510 Cartridge - FCK'D UP - Purple Gushers - Indica" data-product-price="20.00">Add to Cart</button>
+                    </div>
+
+                    <!-- Product Card 10 -->
+                    <div class="product-card rounded-xl shadow-lg p-6 flex flex-col items-center text-center group" data-type="indica">
+                        <div class="relative w-full h-48 overflow-hidden rounded-lg mb-4">
+                            <img src="https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_153211.jpg" alt="510 Cartridge - FCK'D UP - Blue Dream - Indica" class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110">
+                        </div>
+                        <h3 class="text-xl font-bold text-[#E6C29F] mb-2">510 Cartridge - FCK'D UP - Blue Dream - Indica</h3>
+                        <p class="text-gray-300 mb-4">$20.00</p>
+                        <button class="add-to-cart-btn w-full bg-[#A0522D] text-white font-bold py-2 px-6 rounded-full shadow-lg hover:bg-[#C2794D] transform hover:-translate-y-1 transition-all duration-300" data-product-id="510CartridgeFCKDBlueDreamIndica" data-product-name="510 Cartridge - FCK'D UP - Blue Dream - Indica" data-product-price="20.00">Add to Cart</button>
+                    </div>
+
+                    <!-- Product Card 11 -->
+                    <div class="product-card rounded-xl shadow-lg p-6 flex flex-col items-center text-center group" data-type="indica">
+                        <div class="relative w-full h-48 overflow-hidden rounded-lg mb-4">
+                            <img src="https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_153155.jpg" alt="510 Cartridge - FCK'D UP - Blueberry Blast - Indica" class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110">
+                        </div>
+                        <h3 class="text-xl font-bold text-[#E6C29F] mb-2">510 Cartridge - FCK'D UP - Blueberry Blast - Indica</h3>
+                        <p class="text-gray-300 mb-4">$20.00</p>
+                        <button class="add-to-cart-btn w-full bg-[#A0522D] text-white font-bold py-2 px-6 rounded-full shadow-lg hover:bg-[#C2794D] transform hover:-translate-y-1 transition-all duration-300" data-product-id="510CartridgeFCKDBlueberryBlastIndica" data-product-name="510 Cartridge - FCK'D UP - Blueberry Blast - Indica" data-product-price="20.00">Add to Cart</button>
+                    </div>
+
+                    <!-- Product Card 12 -->
+                    <div class="product-card rounded-xl shadow-lg p-6 flex flex-col items-center text-center group" data-type="indica">
+                        <div class="relative w-full h-48 overflow-hidden rounded-lg mb-4">
+                            <img src="https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_153137.jpg" alt="510 Cartridge - FCK'D UP - Watermelon - Indica" class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110">
+                        </div>
+                        <h3 class="text-xl font-bold text-[#E6C29F] mb-2">510 Cartridge - FCK'D UP - Watermelon - Indica</h3>
+                        <p class="text-gray-300 mb-4">$20.00</p>
+                        <button class="add-to-cart-btn w-full bg-[#A0522D] text-white font-bold py-2 px-6 rounded-full shadow-lg hover:bg-[#C2794D] transform hover:-translate-y-1 transition-all duration-300" data-product-id="510CartridgeFCKDWatermelonIndica" data-product-name="510 Cartridge - FCK'D UP - Watermelon - Indica" data-product-price="20.00">Add to Cart</button>
+                    </div>
+
+                    <!-- Product Card 13 -->
+                    <div class="product-card rounded-xl shadow-lg p-6 flex flex-col items-center text-center group" data-type="hybrid">
+                        <div class="relative w-full h-48 overflow-hidden rounded-lg mb-4">
+                            <img src="https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_153120.jpg" alt="510 Cartridge - FCK'D UP - Rainbow Sherbet - Hybrid" class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110">
+                        </div>
+                        <h3 class="text-xl font-bold text-[#E6C29F] mb-2">510 Cartridge - FCK'D UP - Rainbow Sherbet - Hybrid</h3>
+                        <p class="text-gray-300 mb-4">$20.00</p>
+                        <button class="add-to-cart-btn w-full bg-[#A0522D] text-white font-bold py-2 px-6 rounded-full shadow-lg hover:bg-[#C2794D] transform hover:-translate-y-1 transition-all duration-300" data-product-id="510CartridgeFCKDRainbowSherbetHybrid" data-product-name="510 Cartridge - FCK'D UP - Rainbow Sherbet - Hybrid" data-product-price="20.00">Add to Cart</button>
+                    </div>
+
+                    <!-- Product Card 14 -->
+                    <div class="product-card rounded-xl shadow-lg p-6 flex flex-col items-center text-center group" data-type="hybrid">
+                        <div class="relative w-full h-48 overflow-hidden rounded-lg mb-4">
+                            <img src="https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_153103.jpg" alt="510 Cartridge - FCK'D UP - Slush Puppie - Hybrid" class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110">
+                        </div>
+                        <h3 class="text-xl font-bold text-[#E6C29F] mb-2">510 Cartridge - FCK'D UP - Slush Puppie - Hybrid</h3>
+                        <p class="text-gray-300 mb-4">$20.00</p>
+                        <button class="add-to-cart-btn w-full bg-[#A0522D] text-white font-bold py-2 px-6 rounded-full shadow-lg hover:bg-[#C2794D] transform hover:-translate-y-1 transition-all duration-300" data-product-id="510CartridgeFCKDSlushPuppieHybrid" data-product-name="510 Cartridge - FCK'D UP - Slush Puppie - Hybrid" data-product-price="20.00">Add to Cart</button>
+                    </div>
+
+                    <!-- Product Card 15 -->
+                    <div class="product-card rounded-xl shadow-lg p-6 flex flex-col items-center text-center group" data-type="hybrid">
+                        <div class="relative w-full h-48 overflow-hidden rounded-lg mb-4">
+                            <img src="https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_153046.jpg" alt="510 Cartridge - FCK'D UP - Fruit Burst - Hybrid" class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110">
+                        </div>
+                        <h3 class="text-xl font-bold text-[#E6C29F] mb-2">510 Cartridge - FCK'D UP - Fruit Burst - Hybrid</h3>
+                        <p class="text-gray-300 mb-4">$20.00</p>
+                        <button class="add-to-cart-btn w-full bg-[#A0522D] text-white font-bold py-2 px-6 rounded-full shadow-lg hover:bg-[#C2794D] transform hover:-translate-y-1 transition-all duration-300" data-product-id="510CartridgeFCKDFruitBurstHybrid" data-product-name="510 Cartridge - FCK'D UP - Fruit Burst - Hybrid" data-product-price="20.00">Add to Cart</button>
+                    </div>
+
+                    <!-- Product Card 16 -->
+                    <div class="product-card rounded-xl shadow-lg p-6 flex flex-col items-center text-center group" data-type="sativa">
+                        <div class="relative w-full h-48 overflow-hidden rounded-lg mb-4">
+                            <img src="https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_153028.jpg" alt="510 Cartridge - FCK'D UP - Fresh Apple - Sativa" class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110">
+                        </div>
+                        <h3 class="text-xl font-bold text-[#E6C29F] mb-2">510 Cartridge - FCK'D UP - Fresh Apple - Sativa</h3>
+                        <p class="text-gray-300 mb-4">$20.00</p>
+                        <button class="add-to-cart-btn w-full bg-[#A0522D] text-white font-bold py-2 px-6 rounded-full shadow-lg hover:bg-[#C2794D] transform hover:-translate-y-1 transition-all duration-300" data-product-id="510CartridgeFCKDFreshAppleSativa" data-product-name="510 Cartridge - FCK'D UP - Fresh Apple - Sativa" data-product-price="20.00">Add to Cart</button>
+                    </div>
+
+                    <!-- Product Card 17 -->
+                    <div class="product-card rounded-xl shadow-lg p-6 flex flex-col items-center text-center group" data-type="sativa">
+                        <div class="relative w-full h-48 overflow-hidden rounded-lg mb-4">
+                            <img src="https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_153008.jpg" alt="510 Cartridge - FCK'D UP - Pineapple Express - Sativa" class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110">
+                        </div>
+                        <h3 class="text-xl font-bold text-[#E6C29F] mb-2">510 Cartridge - FCK'D UP - Pineapple Express - Sativa</h3>
+                        <p class="text-gray-300 mb-4">$20.00</p>
+                        <button class="add-to-cart-btn w-full bg-[#A0522D] text-white font-bold py-2 px-6 rounded-full shadow-lg hover:bg-[#C2794D] transform hover:-translate-y-1 transition-all duration-300" data-product-id="510CartridgeFCKDPineappleExpressSativa" data-product-name="510 Cartridge - FCK'D UP - Pineapple Express - Sativa" data-product-price="20.00">Add to Cart</button>
+                    </div>
+
+                    <!-- Product Card 18 -->
+                    <div class="product-card rounded-xl shadow-lg p-6 flex flex-col items-center text-center group" data-type="sativa">
+                        <div class="relative w-full h-48 overflow-hidden rounded-lg mb-4">
+                            <img src="https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_152950.jpg" alt="510 Cartridge - FCK'D UP - Orange Juice - Sativa" class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110">
+                        </div>
+                        <h3 class="text-xl font-bold text-[#E6C29F] mb-2">510 Cartridge - FCK'D UP - Orange Juice - Sativa</h3>
+                        <p class="text-gray-300 mb-4">$20.00</p>
+                        <button class="add-to-cart-btn w-full bg-[#A0522D] text-white font-bold py-2 px-6 rounded-full shadow-lg hover:bg-[#C2794D] transform hover:-translate-y-1 transition-all duration-300" data-product-id="510CartridgeFCKDOrangeJuiceSativa" data-product-name="510 Cartridge - FCK'D UP - Orange Juice - Sativa" data-product-price="20.00">Add to Cart</button>
+                    </div>
+
+                    <!-- Product Card 19 -->
+                    <div class="product-card rounded-xl shadow-lg p-6 flex flex-col items-center text-center group" data-type="hybrid">
+                        <div class="relative w-full h-48 overflow-hidden rounded-lg mb-4">
+                            <img src="https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_152705.jpg" alt="510 Cartridge - Icarus - Dr Pepper - Hybrid" class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110">
+                        </div>
+                        <h3 class="text-xl font-bold text-[#E6C29F] mb-2">510 Cartridge - Icarus - Dr Pepper - Hybrid</h3>
+                        <p class="text-gray-300 mb-4">$20.00</p>
+                        <button class="add-to-cart-btn w-full bg-[#A0522D] text-white font-bold py-2 px-6 rounded-full shadow-lg hover:bg-[#C2794D] transform hover:-translate-y-1 transition-all duration-300" data-product-id="510CartridgeIcarusDrPepperHybrid" data-product-name="510 Cartridge - Icarus - Dr Pepper - Hybrid" data-product-price="20.00">Add to Cart</button>
+                    </div>
+
+                    <!-- Product Card 20 -->
+                    <div class="product-card rounded-xl shadow-lg p-6 flex flex-col items-center text-center group" data-type="sativa">
+                        <div class="relative w-full h-48 overflow-hidden rounded-lg mb-4">
+                            <img src="https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_152646.jpg" alt="510 Cartridge - Icarus - Sour Blueberry - Sativa" class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110">
+                        </div>
+                        <h3 class="text-xl font-bold text-[#E6C29F] mb-2">510 Cartridge - Icarus - Sour Blueberry - Sativa</h3>
+                        <p class="text-gray-300 mb-4">$20.00</p>
+                        <button class="add-to-cart-btn w-full bg-[#A0522D] text-white font-bold py-2 px-6 rounded-full shadow-lg hover:bg-[#C2794D] transform hover:-translate-y-1 transition-all duration-300" data-product-id="510CartridgeIcarusSourBlueberrySativa" data-product-name="510 Cartridge - Icarus - Sour Blueberry - Sativa" data-product-price="20.00">Add to Cart</button>
+                    </div>
+                    
+                    <!-- Product Card 21 -->
+                    <div class="product-card rounded-xl shadow-lg p-6 flex flex-col items-center text-center group" data-type="hybrid">
+                        <div class="relative w-full h-48 overflow-hidden rounded-lg mb-4">
+                            <img src="https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_152624.jpg" alt="510 Cartridge - Icarus - Cherry Soda - Hybrid" class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110">
+                        </div>
+                        <h3 class="text-xl font-bold text-[#E6C29F] mb-2">510 Cartridge - Icarus - Cherry Soda - Hybrid</h3>
+                        <p class="text-gray-300 mb-4">$20.00</p>
+                        <button class="add-to-cart-btn w-full bg-[#A0522D] text-white font-bold py-2 px-6 rounded-full shadow-lg hover:bg-[#C2794D] transform hover:-translate-y-1 transition-all duration-300" data-product-id="510CartridgeIcarusCherrySodaHybrid" data-product-name="510 Cartridge - Icarus - Cherry Soda - Hybrid" data-product-price="20.00">Add to Cart</button>
+                    </div>
+
+                    <!-- Product Card 22 -->
+                    <div class="product-card rounded-xl shadow-lg p-6 flex flex-col items-center text-center group" data-type="sativa">
+                        <div class="relative w-full h-48 overflow-hidden rounded-lg mb-4">
+                            <img src="https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_152602.jpg" alt="510 Cartridge - Icarus - Pineapple Express - Sativa" class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110">
+                        </div>
+                        <h3 class="text-xl font-bold text-[#E6C29F] mb-2">510 Cartridge - Icarus - Pineapple Express - Sativa</h3>
+                        <p class="text-gray-300 mb-4">$20.00</p>
+                        <button class="add-to-cart-btn w-full bg-[#A0522D] text-white font-bold py-2 px-6 rounded-full shadow-lg hover:bg-[#C2794D] transform hover:-translate-y-1 transition-all duration-300" data-product-id="510CartridgeIcarusPineappleExpressSativa" data-product-name="510 Cartridge - Icarus - Pineapple Express - Sativa" data-product-price="20.00">Add to Cart</button>
+                    </div>
+
+                    <!-- Product Card 23 -->
+                    <div class="product-card rounded-xl shadow-lg p-6 flex flex-col items-center text-center group" data-type="indica">
+                        <div class="relative w-full h-48 overflow-hidden rounded-lg mb-4">
+                            <img src="https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_152539.jpg" alt="510 Cartridge - Icarus - Sour Keys - Indica" class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110">
+                        </div>
+                        <h3 class="text-xl font-bold text-[#E6C29F] mb-2">510 Cartridge - Icarus - Sour Keys - Indica</h3>
+                        <p class="text-gray-300 mb-4">$20.00</p>
+                        <button class="add-to-cart-btn w-full bg-[#A0522D] text-white font-bold py-2 px-6 rounded-full shadow-lg hover:bg-[#C2794D] transform hover:-translate-y-1 transition-all duration-300" data-product-id="510CartridgeIcarusSourKeysIndica" data-product-name="510 Cartridge - Icarus - Sour Keys - Indica" data-product-price="20.00">Add to Cart</button>
+                    </div>
+
+                    <!-- Product Card 24 -->
+                    <div class="product-card rounded-xl shadow-lg p-6 flex flex-col items-center text-center group" data-type="sativa">
+                        <div class="relative w-full h-48 overflow-hidden rounded-lg mb-4">
+                            <img src="https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_152521.jpg" alt="510 Cartridge - Icarus - Green Crack - Sativa" class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110">
+                        </div>
+                        <h3 class="text-xl font-bold text-[#E6C29F] mb-2">510 Cartridge - Icarus - Green Crack - Sativa</h3>
+                        <p class="text-gray-300 mb-4">$20.00</p>
+                        <button class="add-to-cart-btn w-full bg-[#A0522D] text-white font-bold py-2 px-6 rounded-full shadow-lg hover:bg-[#C2794D] transform hover:-translate-y-1 transition-all duration-300" data-product-id="510CartridgeIcarusGreenCrackSativa" data-product-name="510 Cartridge - Icarus - Green Crack - Sativa" data-product-price="20.00">Add to Cart</button>
+                    </div>
+
+                    <!-- Product Card 25 -->
+                    <div class="product-card rounded-xl shadow-lg p-6 flex flex-col items-center text-center group" data-type="sativa">
+                        <div class="relative w-full h-48 overflow-hidden rounded-lg mb-4">
+                            <img src="https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_152502.jpg" alt="510 Cartridge - Icarus - Orange Slushie - Sativa" class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110">
+                        </div>
+                        <h3 class="text-xl font-bold text-[#E6C29F] mb-2">510 Cartridge - Icarus - Orange Slushie - Sativa</h3>
+                        <p class="text-gray-300 mb-4">$20.00</p>
+                        <button class="add-to-cart-btn w-full bg-[#A0522D] text-white font-bold py-2 px-6 rounded-full shadow-lg hover:bg-[#C2794D] transform hover:-translate-y-1 transition-all duration-300" data-product-id="510CartridgeIcarusOrangeSlushieSativa" data-product-name="510 Cartridge - Icarus - Orange Slushie - Sativa" data-product-price="20.00">Add to Cart</button>
+                    </div>
+
+                    <!-- Product Card 26 -->
+                    <div class="product-card rounded-xl shadow-lg p-6 flex flex-col items-center text-center group" data-type="indica">
+                        <div class="relative w-full h-48 overflow-hidden rounded-lg mb-4">
+                            <img src="https://familyflowershop.ca/wp-content/uploads/2025/07/Photoroom_20250708_152433.jpg" alt="510 Cartridge - Icarus - Pink Gas - Indica" class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110">
+                        </div>
+                        <h3 class="text-xl font-bold text-[#E6C29F] mb-2">510 Cartridge - Icarus - Pink Gas - Indica</h3>
+                        <p class="text-gray-300 mb-4">$20.00</p>
+                        <button class="add-to-cart-btn w-full bg-[#A0522D] text-white font-bold py-2 px-6 rounded-full shadow-lg hover:bg-[#C2794D] transform hover:-translate-y-1 transition-all duration-300" data-product-id="510CartridgeIcarusPinkGasIndica" data-product-name="510 Cartridge - Icarus - Pink Gas - Indica" data-product-price="20.00">Add to Cart</button>
+                    </div>
+
+                </div>
+            </div>
+        </section>
+
+        <footer class="bg-gray-900 bg-opacity-70 backdrop-blur-md p-6 text-center text-gray-400 mt-auto">
+            <p>© 2024 Family 'Flower' Shop. All rights reserved.</p>
+        </footer>
+    </div>
+
+    <!-- Add to Cart Notification -->
+    <div id="addToCartNotification" class="add-to-cart-notification">
+        Added to cart!
+    </div>
+    
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // --- Mobile Menu Toggle ---
+            const menuButton = document.getElementById('menu-button');
+            const mobileMenu = document.getElementById('mobile-menu');
+
+            if (menuButton && mobileMenu) {
+                menuButton.addEventListener('click', () => {
+                    mobileMenu.classList.toggle('hidden');
+                });
+            }
+
+            // --- Shooting Stars Background Animation Logic ---
+            const canvas = document.getElementById('shootingStarsCanvas');
+            const ctx = canvas.getContext('2d');
+            let width, height;
+            let stars = [];
+            const numStars = 100;
+            const starColors = ['#E6C29F', '#FFFFFF', '#D9D9D9']; // Adjusted to match the theme
+
+            function resizeCanvas() {
+                width = window.innerWidth;
+                height = window.innerHeight;
+                canvas.width = width;
+                canvas.height = height;
+            }
+
+            function createStars() {
+                stars = [];
+                for (let i = 0; i < numStars; i++) {
+                    stars.push({
+                        x: Math.random() * width,
+                        y: Math.random() * height,
+                        size: Math.random() * 2 + 1,
+                        speed: Math.random() * 2 + 0.5,
+                        color: starColors[Math.floor(Math.random() * starColors.length)],
+                        trailLength: Math.random() * 50 + 20
+                    });
+                }
+            }
+
+            function drawStars() {
+                ctx.clearRect(0, 0, width, height);
+
+                stars.forEach(star => {
+                    star.x += star.speed;
+                    star.y += star.speed;
+
+                    if (star.x > width || star.y > height) {
+                        star.x = -star.trailLength;
+                        star.y = Math.random() * height;
+                    }
+
+                    const gradient = ctx.createLinearGradient(star.x, star.y, star.x - star.trailLength, star.y - star.trailLength);
+                    gradient.addColorStop(0, star.color);
+                    gradient.addColorStop(1, 'rgba(0,0,0,0)');
+
+                    ctx.beginPath();
+                    ctx.moveTo(star.x, star.y);
+                    ctx.lineTo(star.x - star.trailLength, star.y - star.trailLength);
+                    ctx.strokeStyle = gradient;
+                    ctx.lineWidth = star.size;
+                    ctx.stroke();
+                });
+            }
+
+            function animateStars() {
+                drawStars();
+                requestAnimationFrame(animateStars);
+            }
+
+            // Initial setup and animation start
+            resizeCanvas();
+            createStars();
+            animateStars();
+
+            window.addEventListener('resize', () => {
+                resizeCanvas();
+                createStars();
+            });
+
+            // --- Cart Count Functionality for Navbar ---
+            const cartCountSpan = document.getElementById('cart-count');
+            const cartCountMobileSpan = document.getElementById('cart-count-mobile');
+
+            function updateCartCountFromStorage() {
+                const cart = JSON.parse(localStorage.getItem('shoppingCart')) || [];
+                const totalItems = cart.reduce((sum, item) => sum + item.quantity, 0);
+                if (cartCountSpan) cartCountSpan.textContent = totalItems;
+                if (cartCountMobileSpan) cartCountMobileSpan.textContent = totalItems;
+            }
+            updateCartCountFromStorage();
+            window.addEventListener('storage', updateCartCountFromStorage);
+
+            // --- Add to Cart Logic ---
+            const addToCartButtons = document.querySelectorAll('.add-to-cart-btn');
+            const addToCartNotification = document.getElementById('addToCartNotification');
+            
+            addToCartButtons.forEach(button => {
+                button.addEventListener('click', function() {
+                    const productId = this.dataset.productId;
+                    const productName = this.dataset.productName;
+                    const productPrice = parseFloat(this.dataset.productPrice);
+                    
+                    let cart = JSON.parse(localStorage.getItem('shoppingCart')) || [];
+                    const existingItem = cart.find(item => item.id === productId);
+
+                    if (existingItem) {
+                        existingItem.quantity++;
+                    } else {
+                        cart.push({
+                            id: productId,
+                            name: productName,
+                            price: productPrice,
+                            quantity: 1
+                        });
+                    }
+                    localStorage.setItem('shoppingCart', JSON.stringify(cart));
+                    updateCartCountFromStorage();
+                    showNotification();
+                });
+            });
+
+            function showNotification() {
+                if (addToCartNotification) {
+                    addToCartNotification.classList.add('show');
+                    setTimeout(() => {
+                        addToCartNotification.classList.remove('show');
+                    }, 3000);
+                }
+            }
+
+            // --- Filtering Logic ---
+            const filterButtons = document.querySelectorAll('.filter-btn');
+            const productCards = document.querySelectorAll('.product-card');
+
+            filterButtons.forEach(button => {
+                button.addEventListener('click', () => {
+                    // Remove 'active' class from all buttons
+                    filterButtons.forEach(btn => btn.classList.remove('active'));
+                    // Add 'active' class to the clicked button
+                    button.classList.add('active');
+
+                    const filterType = button.dataset.filter;
+                    
+                    productCards.forEach(card => {
+                        const cardType = card.dataset.type;
+                        if (filterType === 'all' || filterType === cardType) {
+                            card.style.display = 'flex';
+                        } else {
+                            card.style.display = 'none';
+                        }
+                    });
+                });
+            });
+        });
+    </script>
+</body>
+</html>
